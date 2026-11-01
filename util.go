@@ -172,7 +172,7 @@ func NextFreeExtraNumber(last float32, taken map[float32]bool) float32 {
 			break
 		}
 	}
-	// shortcut: about 40 extras in a row fit before a whole number a chapter has (float32),
+	// TODO: about 40 extras in a row fit before a whole number a chapter has (float32),
 	// later ones share the previous extra's number instead of taking a real chapter's; backlog
 	// "extra chapters"
 	return last
