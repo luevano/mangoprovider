@@ -8,7 +8,7 @@ require (
 	github.com/go-rod/rod v0.116.2
 	github.com/google/uuid v1.6.0
 	github.com/lithammer/fuzzysearch v1.1.8
-	github.com/luevano/libmangal v0.33.0
+	github.com/luevano/libmangal v0.34.0
 	github.com/luevano/mangodex v0.5.6
 	github.com/luevano/mangoplus v0.7.5
 	github.com/nlnwa/whatwg-url v0.6.2
@@ -25,6 +25,7 @@ require (
 	github.com/andybalholm/cascadia v1.3.5 // indirect
 	github.com/bits-and-blooms/bitset v1.26.0 // indirect
 	github.com/clipperhouse/uax29/v2 v2.7.0 // indirect
+	github.com/gen2brain/vpx v0.2.1 // indirect
 	github.com/hhrutter/tiff v1.0.7 // indirect
 	github.com/mattn/go-runewidth v0.0.31 // indirect
 	github.com/pdfcpu/pdfcpu v0.16.2 // indirect
