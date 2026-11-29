@@ -1,6 +1,7 @@
 package mangoprovider
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -215,16 +216,28 @@ func GenericGetPageImage(
 	client *http.Client,
 	page Page,
 ) ([]byte, error) {
+	return GenericGetPageImageWith(ctx, client, page, libmangal.FetchPageImageOptions{})
+}
+
+// GenericGetPageImageWith is GenericGetPageImage with options, e.g. FailureRetries -1 for a
+// provider with another server to try; the fields left zero take GenericGetPageImage's.
+func GenericGetPageImageWith(
+	ctx context.Context,
+	client *http.Client,
+	page Page,
+	options libmangal.FetchPageImageOptions,
+) ([]byte, error) {
 	report, _ := ctx.Value(pageRetryKey{}).(func(int, time.Duration))
+	options.Retries = cmp.Or(options.Retries, pageRetries)
+	options.RetryWait = cmp.Or(options.RetryWait, pageRetryWait)
+	options.MaxRetryWait = cmp.Or(options.MaxRetryWait, maxRetryWait)
+	options.MaxSize = cmp.Or(options.MaxSize, maxBodySize)
+	if options.OnRetry == nil {
+		options.OnRetry = report
+	}
 	return libmangal.FetchPageImage(ctx, client, libmangal.PageImageRequest{
 		URL:     page.URL,
 		Headers: page.Headers,
 		Cookies: page.Cookies,
-	}, libmangal.FetchPageImageOptions{
-		Retries:      pageRetries,
-		RetryWait:    pageRetryWait,
-		MaxRetryWait: maxRetryWait,
-		MaxSize:      maxBodySize,
-		OnRetry:      report,
-	})
+	}, options)
 }

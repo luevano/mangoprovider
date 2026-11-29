@@ -8,6 +8,7 @@ import (
 	"slices"
 	"sync"
 
+	"github.com/luevano/libmangal"
 	mango "github.com/luevano/mangoprovider"
 	"golang.org/x/sync/semaphore"
 )
@@ -44,7 +45,12 @@ func (m *mangabox) GetPageImage(ctx context.Context, client *http.Client, page m
 	urls := m.cdnOrder(append([]string{page.URL}, page.Fallbacks...))
 	for i, u := range urls {
 		page.URL = u
-		image, err := m.getImage(ctx, client, page)
+		// another cdn beats retrying this one, the last one is retried
+		var options libmangal.FetchPageImageOptions
+		if i+1 < len(urls) {
+			options.FailureRetries = -1
+		}
+		image, err := m.getImage(ctx, client, page, options)
 		if err == nil {
 			m.setCDN(origin(u))
 			return image, nil
@@ -60,16 +66,16 @@ func (m *mangabox) GetPageImage(ctx context.Context, client *http.Client, page m
 	return nil, errors.Join(errs...)
 }
 
-func (m *mangabox) getImage(ctx context.Context, client *http.Client, page mango.Page) ([]byte, error) {
+func (m *mangabox) getImage(ctx context.Context, client *http.Client, page mango.Page, options libmangal.FetchPageImageOptions) ([]byte, error) {
 	if m.info.ID != MangakakalotInfo.ID {
-		return mango.GenericGetPageImage(ctx, client, page)
+		return mango.GenericGetPageImageWith(ctx, client, page, options)
 	}
 	slot := hostSlot(mango.Host(page.URL))
 	if err := slot.Acquire(ctx, 1); err != nil {
 		return nil, err
 	}
 	defer slot.Release(1)
-	return mango.GenericGetPageImage(ctx, client, page)
+	return mango.GenericGetPageImageWith(ctx, client, page, options)
 }
 
 // cdnOrder moves the url on the cdn that worked last to the front.
