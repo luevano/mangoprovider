@@ -116,6 +116,19 @@ func chapterGroups(relationships []*mangodex.Relationship) []string {
 	return groups
 }
 
+// officialGroup: Whether any of the chapter's scanlation groups is an official publisher.
+func officialGroup(relationships []*mangodex.Relationship) bool {
+	for _, relationship := range relationships {
+		if relationship.Type != mangodex.RelationshipTypeScanlationGroup {
+			continue
+		}
+		if group, ok := relationship.Attributes.(*mangodex.ScanlationGroupAttributes); ok && group.Official {
+			return true
+		}
+	}
+	return false
+}
+
 // matchGroup: The index of the first of wanted (names or ids, case insensitive) in groups,
 // -1 if none is.
 func matchGroup(groups, wanted []string) int {
@@ -136,8 +149,8 @@ func (d *dex) groupsKey() string {
 }
 
 // getUniqueChapters: One chapter per number: a downloadable one over an unavailable one, then
-// the one from the first of prefer's groups, else from the group with the most uploads in the
-// volume.
+// the one from the first of prefer's groups, then an official group's, else from the group
+// with the most uploads in the volume.
 func getUniqueChapters(agg *aggregate, prefer []string) ([]mangadata.Chapter, error) {
 	var chaptersFiltered []mangadata.Chapter
 	for number, chapters := range agg.chaptersMap {
@@ -162,6 +175,15 @@ func getUniqueChapters(agg *aggregate, prefer []string) ([]mangadata.Chapter, er
 			if preferred := preferredChapter(agg, candidates, prefer); preferred != nil {
 				chaptersFiltered = append(chaptersFiltered, preferred)
 				continue
+			}
+			var official []mangadata.Chapter
+			for _, chapter := range candidates {
+				if agg.official[chapter.(*mango.Chapter)] {
+					official = append(official, chapter)
+				}
+			}
+			if len(official) != 0 {
+				candidates = official
 			}
 
 			var chapterTemp mangadata.Chapter

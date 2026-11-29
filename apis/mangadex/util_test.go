@@ -68,23 +68,30 @@ func TestGetUniqueChapters(t *testing.T) {
 	}
 	active, other := chapter("active", ""), chapter("other", "")
 	external, available := chapter("active", "external"), chapter("other", "")
+	official, busy := chapter("publisher", ""), chapter("active", "")
+	officialExternal, fan := chapter("publisher", "external"), chapter("other", "")
 	agg := &aggregate{
 		chaptersMap: map[string][]mangadata.Chapter{
-			"1": {other, active},       // the group with the most uploads wins
-			"2": {external, available}, // a downloadable one wins over an unavailable one
+			"1": {other, active},         // the group with the most uploads wins
+			"2": {external, available},   // a downloadable one wins over an unavailable one
+			"3": {busy, official},        // an official group wins over the most uploads
+			"4": {officialExternal, fan}, // but not over a downloadable one
 		},
-		groupsCount: map[string]int{"active": 5, "other": 1},
+		groupsCount: map[string]int{"active": 5, "other": 1, "publisher": 1},
+		official: map[*mango.Chapter]bool{
+			official.(*mango.Chapter): true, officialExternal.(*mango.Chapter): true,
+		},
 	}
 
 	chapters, err := getUniqueChapters(agg, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(chapters) != 2 {
-		t.Fatalf("wanted 2 chapters, got %d", len(chapters))
+	if len(chapters) != 4 {
+		t.Fatalf("wanted 4 chapters, got %d", len(chapters))
 	}
 	for _, c := range chapters {
-		if c != active && c != available {
+		if c != active && c != available && c != official && c != fan {
 			t.Errorf("unexpected chapter picked: %+v", c.Info())
 		}
 	}

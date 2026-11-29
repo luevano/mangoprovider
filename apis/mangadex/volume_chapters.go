@@ -24,6 +24,8 @@ type aggregate struct {
 	extras map[*mango.Chapter]bool
 	// groups: the chapters' scanlation groups (ids and lowercased names)
 	groups map[*mango.Chapter][]string
+	// official: chapters by an official publisher group
+	official map[*mango.Chapter]bool
 }
 
 func (d *dex) VolumeChapters(ctx context.Context, store mango.Store, volume mango.Volume) ([]mangadata.Chapter, error) {
@@ -34,6 +36,7 @@ func (d *dex) VolumeChapters(ctx context.Context, store mango.Store, volume mang
 		groupsCount: map[string]int{},
 		extras:      map[*mango.Chapter]bool{},
 		groups:      map[*mango.Chapter][]string{},
+		official:    map[*mango.Chapter]bool{},
 	}
 
 	volumeNumber := volume.Label
@@ -187,6 +190,7 @@ func (d *dex) populateChapters(ctx context.Context, agg *aggregate, params url.V
 			agg.extras[&c] = true
 		}
 		agg.groups[&c] = groups
+		agg.official[&c] = officialGroup(chapter.Relationships)
 		agg.chaptersMap[mapKey] = append(agg.chaptersMap[mapKey], &c)
 		agg.groupsCount[scanlator] += 1
 		agg.chapters = append(agg.chapters, &c)
