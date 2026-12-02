@@ -20,6 +20,7 @@ var (
 	_ libmangal.MangaByIDProvider = (*Provider)(nil)
 
 	_ libmangal.ChapterMangaIDProvider   = (*Provider)(nil)
+	_ libmangal.ChapterMangaIDsProvider  = (*Provider)(nil)
 	_ libmangal.MangaChapterURLsProvider = (*Provider)(nil)
 	_ libmangal.MangaIDsByTitleProvider  = (*Provider)(nil)
 )
@@ -35,6 +36,9 @@ type Functions struct {
 	// ChapterMangaID: Optional, the id of the manga of the chapter at the URL, found false
 	// if there's no such chapter.
 	ChapterMangaID func(context.Context, Store, string) (string, bool, error)
+	// ChapterMangaIDs: Optional, the manga id of each chapter at the URLs the site has, in
+	// a few requests (see libmangal.ChapterMangaIDsProvider).
+	ChapterMangaIDs func(context.Context, Store, []string) (map[string]string, error)
 	// MangaChapterURLs: Optional, the URL of every chapter the site has for the manga with
 	// the given id, unfiltered (see libmangal.MangaChapterURLsProvider).
 	MangaChapterURLs func(context.Context, Store, string) ([]string, error)
@@ -132,6 +136,21 @@ func (p *Provider) ChapterMangaID(ctx context.Context, chapterURL string) (strin
 		return "", false, fmt.Errorf("%s: manga id of chapter %q: %w", p.ProviderInfo.ID, chapterURL, shared(err))
 	}
 	return id, found, nil
+}
+
+// ChapterMangaIDs: The manga id of each chapter at the URLs the site has, by URL. The
+// error matches libmangal.ErrChapterMangaIDsUnsupported if the provider can't tell them
+// in a few requests.
+func (p *Provider) ChapterMangaIDs(ctx context.Context, chapterURLs []string) (map[string]string, error) {
+	if p.F.ChapterMangaIDs == nil {
+		return nil, fmt.Errorf("%s: %w", p.ProviderInfo.ID, libmangal.ErrChapterMangaIDsUnsupported)
+	}
+	p.log.Log("getting the manga ids of %d chapters", len(chapterURLs))
+	ids, err := p.F.ChapterMangaIDs(ctx, p.store, chapterURLs)
+	if err != nil {
+		return ids, fmt.Errorf("%s: manga ids of %d chapters: %w", p.ProviderInfo.ID, len(chapterURLs), shared(err))
+	}
+	return ids, nil
 }
 
 // MangaChapterURLs: The URL of every chapter the site has for the manga with the given id,

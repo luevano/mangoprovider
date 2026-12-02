@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -34,6 +35,76 @@ func (d *dex) ChapterMangaID(ctx context.Context, _ mango.Store, chapterURL stri
 	return "", false, nil
 }
 
+// chapterIDsLimit: The most chapters a /chapter request takes (api.yaml get-chapter: ids[]
+// "limited to 100 per request", limit maximum 100).
+const chapterIDsLimit = 100
+
+// ChapterMangaIDs gets the manga of chapters (https://mangadex.org/chapter/<uuid>) 100 at
+// a time from the chapter list (/chapter), with the same filters off as MangaChapterURLs.
+func (d *dex) ChapterMangaIDs(ctx context.Context, _ mango.Store, chapterURLs []string) (map[string]string, error) {
+	urls := map[string][]string{}
+	var pending []string
+	for _, chapterURL := range chapterURLs {
+		id, ok := chapterUUID(chapterURL)
+		if !ok {
+			continue
+		}
+		id = strings.ToLower(id)
+		if urls[id] == nil {
+			pending = append(pending, id)
+		}
+		urls[id] = append(urls[id], chapterURL)
+	}
+	ids := map[string]string{}
+	// without includeFuturePublishAt the chapters published later are hidden and with 1
+	// they're all it lists (see MangaChapterURLs): the ones still missing are asked again
+	for _, future := range []bool{false, true} {
+		var missing []string
+		for batch := range slices.Chunk(pending, chapterIDsLimit) {
+			params := url.Values{"ids[]": batch}
+			params.Set("limit", strconv.Itoa(chapterIDsLimit))
+			unfiltered(params)
+			if future {
+				params.Set("includeFuturePublishAt", "1")
+			}
+			chapters, err := d.client.Chapter.ListContext(ctx, params)
+			if err != nil {
+				return ids, err
+			}
+			found := map[string]bool{}
+			for _, chapter := range chapters {
+				for _, rel := range chapter.Relationships {
+					if rel.Type == mangodex.RelationshipTypeManga {
+						found[chapter.ID] = true
+						for _, chapterURL := range urls[chapter.ID] {
+							ids[chapterURL] = rel.ID.String()
+						}
+					}
+				}
+			}
+			for _, id := range batch {
+				if !found[id] {
+					missing = append(missing, id)
+				}
+			}
+		}
+		pending = missing
+	}
+	return ids, nil
+}
+
+// unfiltered sets params to list chapters of any content rating (the default leaves out
+// pornographic) and unavailable ones (includeUnavailable defaults to 0): api.yaml
+// get-chapter and get-manga-id-feed, checked live 2026-12-02. includeEmptyPages and
+// includeExternalUrl left out list both kinds.
+func unfiltered(params url.Values) {
+	for _, rating := range []mangodex.ContentRating{mangodex.ContentRatingSafe, mangodex.ContentRatingSuggestive, mangodex.ContentRatingErotica, mangodex.ContentRatingPorn} {
+		params.Add("contentRating[]", string(rating))
+	}
+	params.Set("includeUnavailable", "1")
+	params.Set("includeFutureUpdates", "1")
+}
+
 // feedLimit: The most chapters a feed page has (api.yaml feedParameters limit maximum).
 const feedLimit = 500
 
@@ -44,11 +115,7 @@ func (d *dex) MangaChapterURLs(ctx context.Context, _ mango.Store, mangaID strin
 	params.Set("limit", strconv.Itoa(feedLimit))
 	// oldest first: chapters uploaded while paging go at the end instead of moving the pages
 	params.Set("order[createdAt]", mangodex.OrderAscending)
-	for _, rating := range []mangodex.ContentRating{mangodex.ContentRatingSafe, mangodex.ContentRatingSuggestive, mangodex.ContentRatingErotica, mangodex.ContentRatingPorn} {
-		params.Add("contentRating[]", string(rating))
-	}
-	params.Set("includeUnavailable", "1")
-	params.Set("includeFutureUpdates", "1")
+	unfiltered(params)
 	// includeEmptyPages and includeExternalUrl left out list both kinds, but without
 	// includeFuturePublishAt the future ones are hidden and with 1 they're all it lists
 	// (checked 2026-12-02): a second listing for them

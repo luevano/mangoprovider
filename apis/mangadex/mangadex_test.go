@@ -3,6 +3,7 @@ package mangadex
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -76,6 +77,16 @@ func (f *fakeDex) RoundTrip(r *http.Request) (*http.Response, error) {
 			chapters = append(chapters, `{"id":"`+prefix+strconv.Itoa(i)+`","type":"chapter"}`)
 		}
 		w.WriteString(`{"result":"ok","data":[` + strings.Join(chapters, ",") + `],"total":` + strconv.Itoa(n) + `}`)
+	case r.URL.Path == "/chapter" && r.URL.Query().Has("ids[]"):
+		// ids starting with g are gone, with f published later
+		q := r.URL.Query()
+		var chapters []string
+		for _, id := range q["ids[]"] {
+			if id[0] != 'g' && (id[0] == 'f') == (q.Get("includeFuturePublishAt") == "1") {
+				chapters = append(chapters, `{"id":"`+id+`","type":"chapter","relationships":[{"id":"00000000-0000-0000-0000-00000000000`+id[1:2]+`","type":"manga"}]}`)
+			}
+		}
+		w.WriteString(`{"result":"ok","data":[` + strings.Join(chapters, ",") + `]}`)
 	case r.URL.Path == "/chapter" && f.chapters != "":
 		w.WriteString(`{"result":"ok","data":[` + f.chapters + `]}`)
 	case strings.HasPrefix(r.URL.Path, "/at-home/server/"):
@@ -383,5 +394,44 @@ func TestMangaChapterURLs(t *testing.T) {
 	}
 	if query.Get("includeUnavailable") != "1" || query.Get("limit") != "500" {
 		t.Errorf("query %s", fake.queries["/manga/m/feed"])
+	}
+}
+
+func TestChapterMangaIDs(t *testing.T) {
+	chapterURL := func(kind byte, i int) string {
+		return fmt.Sprintf("https://mangadex.org/chapter/%c%07d-0000-0000-0000-000000000000", kind, i)
+	}
+	var urls []string
+	for i := range 937 {
+		urls = append(urls, chapterURL('c', i))
+	}
+	fake := newFakeDex()
+	fns := loadFake(t, fake, nil)
+	ids, err := fns.ChapterMangaIDs(context.Background(), mango.Store{}, urls)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := fake.count("/chapter"); got != 10 || len(ids) != 937 || ids[urls[0]] != "00000000-0000-0000-0000-000000000000" {
+		t.Fatalf("got %d requests, %d ids; want 10, 937", got, len(ids))
+	}
+	query, _ := url.ParseQuery(fake.queries["/chapter"])
+	if len(query["contentRating[]"]) != 4 || query.Get("includeUnavailable") != "1" || query.Get("limit") != "100" || query.Has("includeFuturePublishAt") {
+		t.Errorf("query %s", fake.queries["/chapter"])
+	}
+
+	// the gone and later ones asked again with includeFuturePublishAt, a duplicate and
+	// another site's chapter not
+	fake = newFakeDex()
+	fns = loadFake(t, fake, nil)
+	urls = []string{chapterURL('c', 1), chapterURL('f', 2), chapterURL('g', 3), chapterURL('c', 1), "https://example.com/chapter/1"}
+	ids, err = fns.ChapterMangaIDs(context.Background(), mango.Store{}, urls)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := fake.count("/chapter"); got != 2 || len(ids) != 2 || ids[urls[1]] == "" {
+		t.Errorf("got %d requests, ids %v; want 2, c1 and f2", got, ids)
+	}
+	if query, _ := url.ParseQuery(fake.queries["/chapter"]); len(query["ids[]"]) != 2 {
+		t.Errorf("asked again %v, want f2 and g3", query["ids[]"])
 	}
 }
