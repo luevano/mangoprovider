@@ -46,6 +46,8 @@ func (f *fakePlus) RoundTrip(r *http.Request) (*http.Response, error) {
 	var body []byte
 	var err error
 	switch {
+	case path == mangoplus.RegisterPath:
+		body, err = proto.Marshal(&mangoplus.Response{Success: &mangoplus.SuccessResult{RegistrationData: &mangoplus.RegistrationData{DeviceSecret: freeSecret}}})
 	// a chapter only the subscription opens
 	case path == mangoplus.PagePathApp && r.URL.Query().Get("chapter_id") == "1" && !strings.HasSuffix(api, "-paid"):
 		body, err = proto.Marshal(&mangoplus.Response{Error: &mangoplus.ErrorResult{EnglishPopup: &mangoplus.Popup{Body: "Invalid user access(11301)"}}})
@@ -72,12 +74,15 @@ func (f *fakePlus) RoundTrip(r *http.Request) (*http.Response, error) {
 	return resp, nil
 }
 
-func loadFakePlus(t *testing.T, secret, free string) (*plus, *fakePlus) {
+func loadFakePlus(t *testing.T, api mangoplus.API, secret, free string) (*plus, *fakePlus, *[]string) {
 	t.Helper()
 	fake := &fakePlus{}
+	var registered []string
 	options := mango.DefaultOptions()
 	options.HTTPClient = &http.Client{Transport: fake}
+	options.MangaPlus.API = api
 	options.MangaPlus.Secret, options.MangaPlus.FreeSecret = secret, free
+	options.MangaPlus.OnRegister = func(secret string) { registered = append(registered, secret) }
 	options.MangaPlus.RequestInterval = 0
 	plusOptions := options.MangaPlus.Options
 	plusOptions.HTTPClient = options.HTTPClient
@@ -89,20 +94,25 @@ func loadFakePlus(t *testing.T, secret, free string) (*plus, *fakePlus) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &plus{client: client, free: freeC, filter: options.Filter, options: options.MangaPlus}, fake
+	return &plus{client: client, free: freeC, filter: options.Filter, options: options.MangaPlus}, fake, &registered
 }
 
-// with a subscription, the lookups go through the free device, or the web api without one;
-// the subscription only for a chapter the free one can't open
+// with a subscription on the app api (auto picks it with a secret), the lookups go through
+// the free device, registered and saved when there's none; the subscription only for a
+// chapter the free one can't open
 func TestLookupsAvoidSubscription(t *testing.T) {
 	ctx := context.Background()
 	for _, tt := range []struct {
-		name, free, api string
+		name     string
+		api      mangoplus.API
+		free     string
+		register bool
 	}{
-		{"free device", freeSecret, "app-free"},
-		{"web api", "", "web"},
+		{"free device", mangoplus.APIApp, freeSecret, false},
+		{"no free device", mangoplus.APIApp, "", true},
+		{"auto", mangoplus.APIAuto, "", true},
 	} {
-		p, fake := loadFakePlus(t, paidSecret, tt.free)
+		p, fake, registered := loadFakePlus(t, tt.api, paidSecret, tt.free)
 		if _, err := p.MangaChapterURLs(ctx, mango.Store{}, "100310"); err != nil {
 			t.Fatal(err)
 		}
@@ -112,19 +122,37 @@ func TestLookupsAvoidSubscription(t *testing.T) {
 		if id, found, err := p.ChapterMangaID(ctx, mango.Store{}, website+"viewer/1"); !found || id == "" || err != nil {
 			t.Fatalf("%s: subscription chapter = %q, %v, %v", tt.name, id, found, err)
 		}
-		want := []string{tt.api + " title_detailV3", tt.api + " manga_viewer_v3", tt.api + " manga_viewer_v3", "app-paid manga_viewer_v3"}
+		want := []string{"app-free title_detailV3", "app-free manga_viewer_v3", "app-free manga_viewer_v3", "app-paid manga_viewer_v3"}
+		if tt.register {
+			want = slices.Insert(want, 0, "app register")
+		}
 		if !slices.Equal(fake.requests, want) {
 			t.Errorf("%s: requests %v, want %v", tt.name, fake.requests, want)
+		}
+		if tt.register != slices.Equal(*registered, []string{freeSecret}) {
+			t.Errorf("%s: saved %v", tt.name, *registered)
 		}
 	}
 
 	// without a subscription the configured client is the free one
-	p, fake := loadFakePlus(t, "", freeSecret)
+	p, fake, _ := loadFakePlus(t, mangoplus.APIApp, "", freeSecret)
 	if p.free != p.client {
 		t.Error("a second client without a subscription")
 	}
 	if _, _, err := p.ChapterMangaID(ctx, mango.Store{}, website+"viewer/1020497"); err != nil || fake.requests[0] != "app-free manga_viewer_v3" {
 		t.Errorf("free: %v, %v", fake.requests, err)
+	}
+
+	// the web api, secrets or not
+	p, fake, _ = loadFakePlus(t, mangoplus.APIWeb, paidSecret, freeSecret)
+	if _, err := p.MangaChapterURLs(ctx, mango.Store{}, "100020"); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := p.ChapterMangaID(ctx, mango.Store{}, website+"viewer/1020497"); err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"web title_detailV3", "web manga_viewer_v3"}; !slices.Equal(fake.requests, want) {
+		t.Errorf("web: requests %v, want %v", fake.requests, want)
 	}
 }
 
@@ -132,13 +160,13 @@ func TestLookupsAvoidSubscription(t *testing.T) {
 // chapter_list_group's first, mid and last lists (the recording is trimmed to 8 of One Piece)
 func TestMangaChapterURLs(t *testing.T) {
 	ctx := context.Background()
-	p, _ := loadFakePlus(t, paidSecret, freeSecret)
+	p, _, _ := loadFakePlus(t, mangoplus.APIApp, paidSecret, freeSecret)
 	urls, err := p.MangaChapterURLs(ctx, mango.Store{}, "100310")
 	if err != nil || len(urls) != 129 || urls[0] != website+"viewer/1020497" {
 		t.Errorf("app: %d urls, %v", len(urls), err)
 	}
 
-	p, _ = loadFakePlus(t, paidSecret, "")
+	p, _, _ = loadFakePlus(t, mangoplus.APIWeb, paidSecret, "")
 	urls, err = p.MangaChapterURLs(ctx, mango.Store{}, "100020")
 	want := []string{"1000486", "1000487", "1000488", "1000489", "1030379", "1030380", "1030381", "1030615"}
 	if err != nil || len(urls) != len(want) {
@@ -152,7 +180,7 @@ func TestMangaChapterURLs(t *testing.T) {
 }
 
 func TestMangaIDsByTitle(t *testing.T) {
-	p, fake := loadFakePlus(t, paidSecret, "")
+	p, fake, _ := loadFakePlus(t, mangoplus.APIWeb, paidSecret, "")
 	store := mango.NewMemoryStore()
 	for range 2 {
 		ids, err := p.MangaIDsByTitle(context.Background(), store, "apple to orange")

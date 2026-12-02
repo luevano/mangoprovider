@@ -28,8 +28,8 @@ var providerInfo = libmangal.ProviderInfo{
 
 type plus struct {
 	client *mangoplus.PlusClient
-	// free: client of the chapter lookups, the free device or the web api when client is a
-	// subscription's, so a library-wide lookup doesn't go through the paid account (client
+	// free: client of the chapter lookups, the free device when client is a subscription's
+	// on the app api, so a library-wide lookup doesn't go through the paid account (client
 	// otherwise)
 	free    *mangoplus.PlusClient
 	filter  mango.FilterOptions
@@ -100,16 +100,15 @@ func (p *plus) cacheKey(key string) string {
 	return key
 }
 
-// freeClient: client itself unless it's a subscription's (Secret), then one with the free
-// device (FreeSecret) or, without one, the web api: never a newly registered device.
+// freeClient: client itself unless it's a subscription's (Secret) on the app api, then one
+// with the free device: FreeSecret, or one registered (and saved through OnRegister) as
+// browsing without a secret does.
 func freeClient(client *mangoplus.PlusClient, options mangoplus.Options) (*mangoplus.PlusClient, error) {
 	if client.WebAPI() || options.Secret == "" {
 		return client, nil
 	}
-	options.Secret, options.OnRegister = "", nil
+	options.Secret = ""
+	// auto would pick the web api without a FreeSecret
 	options.API = mangoplus.APIApp
-	if options.FreeSecret == "" {
-		options.API = mangoplus.APIWeb
-	}
 	return mangoplus.NewPlusClient(options)
 }
