@@ -2,8 +2,12 @@ package mangapill
 
 import (
 	"context"
+	"github.com/luevano/mangoprovider/scraper"
+	"net/http"
+	"net/http/httptest"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/luevano/libmangal/metadata"
@@ -201,5 +205,30 @@ func TestMetadata(t *testing.T) {
 	}
 	if got := mangas[1].Metadata().Title(); got != "" {
 		t.Errorf("search result without a cached page: %q", got)
+	}
+}
+
+// TestChapterMangaIDGone: a removed manga is asked once, its other chapters answer gone
+// without a request.
+func TestChapterMangaIDGone(t *testing.T) {
+	var hits atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		http.NotFound(w, r)
+	}))
+	t.Cleanup(server.Close)
+	config := Config(nil)
+	config.BaseURL = server.URL + "/"
+	s, err := scraper.NewScraper(context.Background(), config, scrapertest.Options(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, chapter := range []string{"chapters/9-10001000/x-chapter-1", "chapters/9-10002000/x-chapter-2", "chapters/9-10003000/x-chapter-3"} {
+		if id, found, err := s.ChapterMangaID(context.Background(), mango.Store{}, config.BaseURL+chapter); found || err != nil {
+			t.Fatalf("%s: %q %v %v", chapter, id, found, err)
+		}
+	}
+	if n := hits.Load(); n != 1 {
+		t.Errorf("%d requests for a removed manga, want 1", n)
 	}
 }

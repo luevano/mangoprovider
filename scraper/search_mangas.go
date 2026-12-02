@@ -208,6 +208,10 @@ func (s *Scraper) ChapterMangaID(ctx context.Context, store mango.Store, chapter
 	if mangaURL == "" {
 		return "", false, nil
 	}
+	// a removed manga: its other chapters aren't asked again
+	if _, gone := s.gone.Load(mangaURL); gone {
+		return "", false, nil
+	}
 	cacheID := "chapter-manga:" + mangaURL
 	var cached []mangadata.Manga
 	if found, err := store.GetMangas(cacheID, cacheID, &cached); err != nil {
@@ -230,14 +234,12 @@ func (s *Scraper) ChapterMangaID(ctx context.Context, store mango.Store, chapter
 		}
 		return nil
 	})
-	if errors.Is(err, mango.ErrNotFound) {
+	if errors.Is(err, mango.ErrNotFound) || (err == nil && manga == nil) {
+		s.gone.Store(mangaURL, true)
 		return "", false, nil
 	}
 	if err != nil {
 		return "", false, err
-	}
-	if manga == nil {
-		return "", false, nil
 	}
 	if chapters != nil {
 		if err := s.setChapters(store, manga, chapters); err != nil {

@@ -2,6 +2,7 @@ package scraper
 
 import (
 	"context"
+	"sync"
 	"time"
 
 	mango "github.com/luevano/mangoprovider"
@@ -27,6 +28,8 @@ type Scraper struct {
 	log     *mango.Logger
 	// slots: one per request in flight, Parallelism of them.
 	slots chan struct{}
+	// gone: the manga pages ChapterMangaID found removed, asked once per run
+	gone sync.Map
 }
 
 // NewScraper: generates a new scraper with given configuration and options.
