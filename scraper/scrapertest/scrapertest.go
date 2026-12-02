@@ -18,7 +18,8 @@ import (
 // New serves files (url path -> file in testdata/) and returns the scraper for config with its
 // BaseURL set to the server's (ends with "/"). A key with a query ("/search?page=2") is
 // only for requests with those params (in the url or a POSTed form), and wins over its path
-// alone. Any other path is a test error and a 404.
+// alone. A file "redirect:<path>" answers a 301 to that path. Any other path is a test
+// error and a 404.
 func New(t *testing.T, config *scraper.Configuration, files map[string]string) (*scraper.Scraper, string) {
 	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -29,6 +30,10 @@ func New(t *testing.T, config *scraper.Configuration, files map[string]string) (
 		if !ok {
 			t.Errorf("unexpected request %s", r.URL)
 			http.NotFound(w, r)
+			return
+		}
+		if to, ok := strings.CutPrefix(file, "redirect:"); ok {
+			http.Redirect(w, r, to, http.StatusMovedPermanently)
 			return
 		}
 		html, err := os.ReadFile(filepath.Join("testdata", file))

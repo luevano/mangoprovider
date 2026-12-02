@@ -206,3 +206,18 @@ func TestNumberExtraChaptersTaken(t *testing.T) {
 		t.Errorf("wanted 10.5, got %v", tenA.Number)
 	}
 }
+
+func TestChapterUUID(t *testing.T) {
+	const id = "d8a59bfa-3a37-4e2b-9e1d-0e3b2e1c4f5a"
+	for in, want := range map[string]string{
+		"https://mangadex.org/chapter/" + id:        id,
+		"https://mangadex.org/chapter/" + id + "/3": id,
+		"https://mangadex.org/title/" + id:          "",
+		"https://example.com/chapter/" + id:         "",
+		"https://mangadex.org/chapter/123":          "",
+	} {
+		if got, ok := chapterUUID(in); got != want || ok != (want != "") {
+			t.Errorf("chapterUUID(%q) = %q, %v; want %q", in, got, ok, want)
+		}
+	}
+}

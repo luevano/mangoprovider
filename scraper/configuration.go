@@ -1,6 +1,7 @@
 package scraper
 
 import (
+	"net/url"
 	"time"
 
 	mango "github.com/luevano/mangoprovider"
@@ -69,6 +70,8 @@ type Configuration struct {
 	MangaByIDExtractor *MangaByIDExtractor
 	// MangaExtractor: Responsible for finding manga elements and extracting the data.
 	MangaExtractor *MangaExtractor
+	// ChapterManga: Optional, tells a chapter's manga id from the chapter's URL.
+	ChapterManga *ChapterMangaExtractor
 	// MetadataExtractor: Optional, the manga's metadata from its page (none without it).
 	MetadataExtractor *MetadataExtractor
 	// SingleVolume: The site has no volumes: every manga is one volume 1 (VolumeExtractor
@@ -102,4 +105,13 @@ type Pagination struct {
 	PageSize int
 	// MaxPages: At most this many pages, default 5.
 	MaxPages int
+}
+
+// ChapterMangaExtractor: The manga a chapter belongs to, from the chapter's URL.
+type ChapterMangaExtractor struct {
+	// URL: The manga's page for the chapter's URL, empty if the URL isn't a chapter's.
+	URL func(baseURL, chapterURL string) string
+	// ID: The manga's id from where its page ended up (after the redirects), empty if
+	// that isn't a manga's page.
+	ID func(pageURL *url.URL) string
 }

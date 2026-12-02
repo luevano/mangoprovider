@@ -30,14 +30,18 @@ func Loader(info libmangal.ProviderInfo, newConfig func(*mango.Logger) *scraper.
 			if err != nil {
 				return mango.Functions{}, err
 			}
-			return mango.Functions{
+			f := mango.Functions{
 				SearchMangas:   s.SearchMangas,
 				MangaByID:      s.MangaByID,
 				MangaVolumes:   s.MangaVolumes,
 				VolumeChapters: s.VolumeChapters,
 				ChapterPages:   s.ChapterPages,
 				Close:          s.Close,
-			}, nil
+			}
+			if s.ChapterManga() {
+				f.ChapterMangaID = s.ChapterMangaID
+			}
+			return f, nil
 		},
 	}
 }

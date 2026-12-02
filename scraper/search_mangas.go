@@ -197,6 +197,32 @@ func (s *Scraper) MangaByID(ctx context.Context, store mango.Store, id string) (
 	return manga, true, store.SetMangas(cacheID, []mangadata.Manga{manga})
 }
 
+// ChapterMangaID loads the chapter's manga page (ChapterManga), found false if the site
+// answers 404 or the page isn't a manga's.
+func (s *Scraper) ChapterMangaID(ctx context.Context, _ mango.Store, chapterURL string) (string, bool, error) {
+	if s.config.ChapterManga == nil {
+		return "", false, fmt.Errorf("chapter manga id: %w (no ChapterManga)", mango.ErrNotSupported)
+	}
+	mangaURL := s.config.ChapterManga.URL(s.config.BaseURL, chapterURL)
+	if mangaURL == "" {
+		return "", false, nil
+	}
+	var id string
+	err := s.scrape(ctx, mangaURL, s.config.BaseURL, func(p *page) error {
+		if !errorPagePath.MatchString(p.url.Path) {
+			id = s.config.ChapterManga.ID(p.url)
+		}
+		return nil
+	})
+	if errors.Is(err, mango.ErrNotFound) {
+		return "", false, nil
+	}
+	if err != nil {
+		return "", false, err
+	}
+	return id, id != "", nil
+}
+
 var errorPagePath = regexp.MustCompile(`^/(400|404)/?$`)
 
 // parseManga: The manga in its page with its metadata (see MetadataExtractor), nil if it isn't

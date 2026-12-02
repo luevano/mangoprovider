@@ -108,6 +108,27 @@ func Config(_ *mango.Logger) *scraper.Configuration {
 			// the url returns 404 (in case it's needed)
 			ID: pathID,
 		},
+		// chapters are /chapters/<number>-<chapter>/<name>, /manga/<number> redirects to
+		// /manga/<number>/<name> (checked 2026-12-01)
+		ChapterManga: &scraper.ChapterMangaExtractor{
+			URL: func(baseURL, chapterURL string) string {
+				parts := scraper.PathParts(chapterURL)
+				if len(parts) < 2 || parts[0] != "chapters" {
+					return ""
+				}
+				number, _, _ := strings.Cut(parts[1], "-")
+				if _, err := strconv.Atoi(number); err != nil {
+					return ""
+				}
+				return baseURL + "manga/" + number
+			},
+			ID: func(pageURL *url.URL) string {
+				if parts := scraper.PathParts(pageURL.String()); len(parts) == 3 && parts[0] == "manga" {
+					return parts[1] + "/" + parts[2]
+				}
+				return ""
+			},
+		},
 		// a flat chapter list on the manga page (checked 2026-10-16, One Piece too)
 		SingleVolume: true,
 		ChapterExtractor: &scraper.ChapterExtractor{

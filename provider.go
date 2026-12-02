@@ -18,6 +18,8 @@ var (
 	_ libmangal.Provider          = (*Provider)(nil)
 	_ libmangal.AccountProvider   = (*Provider)(nil)
 	_ libmangal.MangaByIDProvider = (*Provider)(nil)
+
+	_ libmangal.ChapterMangaIDProvider = (*Provider)(nil)
 )
 
 type Functions struct {
@@ -28,6 +30,9 @@ type Functions struct {
 	GetPageImage   func(context.Context, *http.Client, Page) ([]byte, error)
 	// MangaByID: Optional, the manga with the given id, found false if there's none.
 	MangaByID func(context.Context, Store, string) (mangadata.Manga, bool, error)
+	// ChapterMangaID: Optional, the id of the manga of the chapter at the URL, found false
+	// if there's no such chapter.
+	ChapterMangaID func(context.Context, Store, string) (string, bool, error)
 	// Close: Optional, frees what the provider holds (e.g. a headless browser).
 	Close func() error
 	// Account: Optional, the user's account (e.g. a subscription).
@@ -104,6 +109,21 @@ func (p *Provider) MangaByID(ctx context.Context, id string) (mangadata.Manga, b
 		return nil, false, nil
 	}
 	return manga, true, nil
+}
+
+// ChapterMangaID: The id of the manga the chapter at the URL belongs to, found false if
+// there's no such chapter. The error matches libmangal.ErrChapterMangaIDUnsupported if
+// the provider can't tell.
+func (p *Provider) ChapterMangaID(ctx context.Context, chapterURL string) (string, bool, error) {
+	if p.F.ChapterMangaID == nil {
+		return "", false, fmt.Errorf("%s: %w", p.ProviderInfo.ID, libmangal.ErrChapterMangaIDUnsupported)
+	}
+	p.log.Log("getting the manga id of chapter %q", chapterURL)
+	id, found, err := p.F.ChapterMangaID(ctx, p.store, chapterURL)
+	if err != nil {
+		return "", false, fmt.Errorf("%s: manga id of chapter %q: %w", p.ProviderInfo.ID, chapterURL, shared(err))
+	}
+	return id, found, nil
 }
 
 // SearchByID: The result of a MangaByID as a search result, for "mid:" queries.

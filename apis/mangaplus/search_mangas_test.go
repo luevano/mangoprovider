@@ -19,3 +19,16 @@ func TestPlusToMangoMangaNoTitle(t *testing.T) {
 		t.Errorf("got %+v, %v", m, err)
 	}
 }
+
+func TestViewerChapterID(t *testing.T) {
+	for in, want := range map[string]string{
+		"https://mangaplus.shueisha.co.jp/viewer/1000486": "1000486",
+		"https://mangaplus.shueisha.co.jp/titles/100020":  "",
+		"https://example.com/viewer/1000486":              "",
+		"https://mangaplus.shueisha.co.jp/viewer/x":       "",
+	} {
+		if got, ok := viewerChapterID(in); got != want || ok != (want != "") {
+			t.Errorf("viewerChapterID(%q) = %q, %v; want %q", in, got, ok, want)
+		}
+	}
+}

@@ -29,6 +29,27 @@ func TestIDs(t *testing.T) {
 }
 
 // mangapill has no dates, leaving them empty instead of the day it was scraped
+func TestChapterMangaID(t *testing.T) {
+	s, base := scrapertest.New(t, Config(nil), map[string]string{
+		"/manga/2":           "redirect:/manga/2/one-piece",
+		"/manga/2/one-piece": "manga.html",
+		"/manga/9":           "manga.html",
+	})
+	ctx := context.Background()
+	for chapter, want := range map[string]string{
+		base + "chapters/2-10001000/one-piece-chapter-1": "2/one-piece",
+		// no redirect to the manga's name: not a manga id
+		base + "chapters/9-10001000/x-chapter-1": "",
+		base + "manga/2/one-piece":               "",
+		base + "chapters/x-1/y":                  "",
+	} {
+		id, found, err := s.ChapterMangaID(ctx, mango.Store{}, chapter)
+		if err != nil || id != want || found != (want != "") {
+			t.Errorf("ChapterMangaID(%q) = %q, %v, %v; want %q", chapter, id, found, err, want)
+		}
+	}
+}
+
 func TestNoDate(t *testing.T) {
 	if Config(nil).ChapterExtractor.Date != nil {
 		t.Error("chapters shouldn't get a date")
