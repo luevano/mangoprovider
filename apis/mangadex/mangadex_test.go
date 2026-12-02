@@ -30,6 +30,9 @@ type fakeDex struct {
 	queries map[string]string
 	// chapters: Optional, the /chapter answer's data.
 	chapters string
+	// feed: Optional, how many chapters /manga/m/feed has, and the future ones it lists
+	// with includeFuturePublishAt=1.
+	feed, futureFeed int
 }
 
 func newFakeDex() *fakeDex {
@@ -60,6 +63,19 @@ func (f *fakeDex) RoundTrip(r *http.Request) (*http.Response, error) {
 		w.WriteString(`{"result":"ok","data":[` + strings.Join(mangas, ",") + `],"total":` + strconv.Itoa(total) + `}`)
 	case r.URL.Path == "/manga/empty":
 		w.WriteString(`{"result":"ok","data":null}`)
+	case r.URL.Path == "/manga/m/feed":
+		q := r.URL.Query()
+		n, prefix := f.feed, "c"
+		if q.Get("includeFuturePublishAt") == "1" {
+			n, prefix = f.futureFeed, "f"
+		}
+		offset, _ := strconv.Atoi(q.Get("offset"))
+		limit, _ := strconv.Atoi(q.Get("limit"))
+		var chapters []string
+		for i := offset; i < min(n, offset+limit); i++ {
+			chapters = append(chapters, `{"id":"`+prefix+strconv.Itoa(i)+`","type":"chapter"}`)
+		}
+		w.WriteString(`{"result":"ok","data":[` + strings.Join(chapters, ",") + `],"total":` + strconv.Itoa(n) + `}`)
 	case r.URL.Path == "/chapter" && f.chapters != "":
 		w.WriteString(`{"result":"ok","data":[` + f.chapters + `]}`)
 	case strings.HasPrefix(r.URL.Path, "/at-home/server/"):
@@ -338,5 +354,34 @@ func TestMangaByIDWithoutManga(t *testing.T) {
 	fns := loadFake(t, newFakeDex(), nil)
 	if manga, found, err := fns.MangaByID(context.Background(), mango.Store{}, "empty"); err == nil || !strings.Contains(err.Error(), "no manga in the response") || found {
 		t.Errorf("got %v, %v, %v, want an error", manga, found, err)
+	}
+}
+
+func TestMangaChapterURLs(t *testing.T) {
+	fake := newFakeDex()
+	fake.feed, fake.futureFeed = 1200, 2
+	fns := loadFake(t, fake, nil)
+	urls, err := fns.MangaChapterURLs(context.Background(), mango.Store{}, "m")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 3 pages of 500 and the future ones
+	if got := fake.count("/manga/m/feed"); got != 4 || len(urls) != 1202 {
+		t.Fatalf("got %d requests, %d urls; want 4, 1202", got, len(urls))
+	}
+	if urls[0] != "https://mangadex.org/chapter/c0" || urls[1201] != "https://mangadex.org/chapter/f1" {
+		t.Errorf("urls %s ... %s", urls[0], urls[1201])
+	}
+	query, _ := url.ParseQuery(fake.queries["/manga/m/feed"])
+	if got := query["contentRating[]"]; len(got) != 4 {
+		t.Errorf("content ratings %v, want all 4", got)
+	}
+	for _, param := range []string{"translatedLanguage[]", "includes[]", "includeEmptyPages", "includeExternalUrl"} {
+		if query.Has(param) {
+			t.Errorf("%s set: %s", param, fake.queries["/manga/m/feed"])
+		}
+	}
+	if query.Get("includeUnavailable") != "1" || query.Get("limit") != "500" {
+		t.Errorf("query %s", fake.queries["/manga/m/feed"])
 	}
 }

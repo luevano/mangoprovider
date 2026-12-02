@@ -27,7 +27,11 @@ var providerInfo = libmangal.ProviderInfo{
 }
 
 type plus struct {
-	client  *mangoplus.PlusClient
+	client *mangoplus.PlusClient
+	// free: client of the chapter lookups, the free device or the web api when client is a
+	// subscription's, so a library-wide lookup doesn't go through the paid account (client
+	// otherwise)
+	free    *mangoplus.PlusClient
 	filter  mango.FilterOptions
 	options mango.MangaPlusOptions
 	log     *mango.Logger
@@ -60,22 +64,29 @@ func Loader(options mango.Options) libmangal.ProviderLoader {
 			if err != nil {
 				return mango.Functions{}, err
 			}
+			free, err := freeClient(client, plusOptions)
+			if err != nil {
+				return mango.Functions{}, err
+			}
 			p := &plus{
 				client:  client,
+				free:    free,
 				filter:  options.Filter,
 				options: o,
 				log:     log,
 			}
 
 			return mango.Functions{
-				SearchMangas:   p.SearchMangas,
-				MangaByID:      p.MangaByID,
-				ChapterMangaID: p.ChapterMangaID,
-				MangaVolumes:   p.MangaVolumes,
-				VolumeChapters: p.VolumeChapters,
-				ChapterPages:   p.ChapterPages,
-				GetPageImage:   p.GetPageImage,
-				Account:        p.Account,
+				SearchMangas:     p.SearchMangas,
+				MangaByID:        p.MangaByID,
+				ChapterMangaID:   p.ChapterMangaID,
+				MangaChapterURLs: p.MangaChapterURLs,
+				MangaIDsByTitle:  p.MangaIDsByTitle,
+				MangaVolumes:     p.MangaVolumes,
+				VolumeChapters:   p.VolumeChapters,
+				ChapterPages:     p.ChapterPages,
+				GetPageImage:     p.GetPageImage,
+				Account:          p.Account,
 			}, nil
 		},
 	}
@@ -87,4 +98,18 @@ func (p *plus) cacheKey(key string) string {
 		return key + "-web"
 	}
 	return key
+}
+
+// freeClient: client itself unless it's a subscription's (Secret), then one with the free
+// device (FreeSecret) or, without one, the web api: never a newly registered device.
+func freeClient(client *mangoplus.PlusClient, options mangoplus.Options) (*mangoplus.PlusClient, error) {
+	if client.WebAPI() || options.Secret == "" {
+		return client, nil
+	}
+	options.Secret, options.OnRegister = "", nil
+	options.API = mangoplus.APIApp
+	if options.FreeSecret == "" {
+		options.API = mangoplus.APIWeb
+	}
+	return mangoplus.NewPlusClient(options)
 }

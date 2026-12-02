@@ -19,7 +19,9 @@ var (
 	_ libmangal.AccountProvider   = (*Provider)(nil)
 	_ libmangal.MangaByIDProvider = (*Provider)(nil)
 
-	_ libmangal.ChapterMangaIDProvider = (*Provider)(nil)
+	_ libmangal.ChapterMangaIDProvider   = (*Provider)(nil)
+	_ libmangal.MangaChapterURLsProvider = (*Provider)(nil)
+	_ libmangal.MangaIDsByTitleProvider  = (*Provider)(nil)
 )
 
 type Functions struct {
@@ -33,6 +35,12 @@ type Functions struct {
 	// ChapterMangaID: Optional, the id of the manga of the chapter at the URL, found false
 	// if there's no such chapter.
 	ChapterMangaID func(context.Context, Store, string) (string, bool, error)
+	// MangaChapterURLs: Optional, the URL of every chapter the site has for the manga with
+	// the given id, unfiltered (see libmangal.MangaChapterURLsProvider).
+	MangaChapterURLs func(context.Context, Store, string) ([]string, error)
+	// MangaIDsByTitle: Optional, the ids of the site's mangas whose title matches, closest
+	// first, a few at most (see libmangal.MangaIDsByTitleProvider).
+	MangaIDsByTitle func(context.Context, Store, string) ([]string, error)
 	// Close: Optional, frees what the provider holds (e.g. a headless browser).
 	Close func() error
 	// Account: Optional, the user's account (e.g. a subscription).
@@ -124,6 +132,36 @@ func (p *Provider) ChapterMangaID(ctx context.Context, chapterURL string) (strin
 		return "", false, fmt.Errorf("%s: manga id of chapter %q: %w", p.ProviderInfo.ID, chapterURL, shared(err))
 	}
 	return id, found, nil
+}
+
+// MangaChapterURLs: The URL of every chapter the site has for the manga with the given id,
+// unfiltered. The error matches libmangal.ErrMangaChapterURLsUnsupported if the provider
+// can't list them.
+func (p *Provider) MangaChapterURLs(ctx context.Context, mangaID string) ([]string, error) {
+	if p.F.MangaChapterURLs == nil {
+		return nil, fmt.Errorf("%s: %w", p.ProviderInfo.ID, libmangal.ErrMangaChapterURLsUnsupported)
+	}
+	p.log.Log("getting the chapter urls of manga %q", mangaID)
+	urls, err := p.F.MangaChapterURLs(ctx, p.store, mangaID)
+	if err != nil {
+		return nil, fmt.Errorf("%s: chapter urls of manga %q: %w", p.ProviderInfo.ID, mangaID, shared(err))
+	}
+	return urls, nil
+}
+
+// MangaIDsByTitle: The ids of the site's mangas whose title matches, closest first, a few
+// at most. The error matches libmangal.ErrMangaIDsByTitleUnsupported if the provider can't
+// tell.
+func (p *Provider) MangaIDsByTitle(ctx context.Context, title string) ([]string, error) {
+	if p.F.MangaIDsByTitle == nil {
+		return nil, fmt.Errorf("%s: %w", p.ProviderInfo.ID, libmangal.ErrMangaIDsByTitleUnsupported)
+	}
+	p.log.Log("getting the manga ids of title %q", title)
+	ids, err := p.F.MangaIDsByTitle(ctx, p.store, title)
+	if err != nil {
+		return nil, fmt.Errorf("%s: manga ids of title %q: %w", p.ProviderInfo.ID, title, shared(err))
+	}
+	return ids, nil
 }
 
 // SearchByID: The result of a MangaByID as a search result, for "mid:" queries.

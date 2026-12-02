@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
 	mango "github.com/luevano/mangoprovider"
@@ -22,7 +23,19 @@ import (
 // error and a 404.
 func New(t *testing.T, config *scraper.Configuration, files map[string]string) (*scraper.Scraper, string) {
 	t.Helper()
+	s, base, _ := NewCounted(t, config, files)
+	return s, base
+}
+
+// NewCounted is New, and how many requests a path got so far.
+func NewCounted(t *testing.T, config *scraper.Configuration, files map[string]string) (*scraper.Scraper, string, func(path string) int) {
+	t.Helper()
+	var mu sync.Mutex
+	requests := map[string]int{}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		requests[r.URL.Path]++
+		mu.Unlock()
 		if err := r.ParseForm(); err != nil {
 			t.Error(err)
 		}
@@ -52,7 +65,11 @@ func New(t *testing.T, config *scraper.Configuration, files map[string]string) (
 	if err != nil {
 		t.Fatal(err)
 	}
-	return s, config.BaseURL
+	return s, config.BaseURL, func(path string) int {
+		mu.Lock()
+		defer mu.Unlock()
+		return requests[path]
+	}
 }
 
 // Options are mango.DefaultOptions: they reach the local test servers.

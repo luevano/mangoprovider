@@ -64,12 +64,18 @@ func NewScraper(ctx context.Context, config *Configuration, options mango.Option
 	}, nil
 }
 
-// Close: Ends what the fetch strategy started (FlareSolverr session, browser).
 // ChapterManga: Whether it can tell a chapter's manga id (Configuration.ChapterManga).
 func (s *Scraper) ChapterManga() bool {
 	return s.config.ChapterManga != nil
 }
 
+// MangaChapterURLsSupported: Whether it can list a manga's chapters by the manga's id
+// (Configuration.GenerateSearchByIDURL).
+func (s *Scraper) MangaChapterURLsSupported() bool {
+	return s.config.GenerateSearchByIDURL != nil
+}
+
+// Close: Ends what the fetch strategy started (FlareSolverr session, browser).
 func (s *Scraper) Close() error {
 	return s.client.Close()
 }

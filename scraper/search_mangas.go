@@ -198,8 +198,9 @@ func (s *Scraper) MangaByID(ctx context.Context, store mango.Store, id string) (
 }
 
 // ChapterMangaID loads the chapter's manga page (ChapterManga), found false if the site
-// answers 404 or the page isn't a manga's.
-func (s *Scraper) ChapterMangaID(ctx context.Context, _ mango.Store, chapterURL string) (string, bool, error) {
+// answers 404 or the page isn't a manga's. The id is cached by the manga page, and the
+// chapters too if the page lists them (see MangaChapterURLs).
+func (s *Scraper) ChapterMangaID(ctx context.Context, store mango.Store, chapterURL string) (string, bool, error) {
 	if s.config.ChapterManga == nil {
 		return "", false, fmt.Errorf("chapter manga id: %w (no ChapterManga)", mango.ErrNotSupported)
 	}
@@ -207,10 +208,25 @@ func (s *Scraper) ChapterMangaID(ctx context.Context, _ mango.Store, chapterURL 
 	if mangaURL == "" {
 		return "", false, nil
 	}
-	var id string
+	cacheID := "chapter-manga:" + mangaURL
+	var cached []mangadata.Manga
+	if found, err := store.GetMangas(cacheID, cacheID, &cached); err != nil {
+		return "", false, err
+	} else if found && len(cached) == 1 && cached[0].Info().ID != "" {
+		return cached[0].Info().ID, true, nil
+	}
+
+	var manga *mango.Manga
+	var chapters []mangadata.Chapter
 	err := s.scrape(ctx, mangaURL, s.config.BaseURL, func(p *page) error {
-		if !errorPagePath.MatchString(p.url.Path) {
-			id = s.config.ChapterManga.ID(p.url)
+		if errorPagePath.MatchString(p.url.Path) {
+			return nil
+		}
+		if id := s.config.ChapterManga.ID(p.url); id != "" {
+			manga = &mango.Manga{ID: id, URL: p.url.String()}
+			if s.chaptersOnMangaPage() {
+				chapters = s.parseChapters(p, mango.Volume{Number: 1, Manga_: manga})
+			}
 		}
 		return nil
 	})
@@ -220,7 +236,57 @@ func (s *Scraper) ChapterMangaID(ctx context.Context, _ mango.Store, chapterURL 
 	if err != nil {
 		return "", false, err
 	}
-	return id, id != "", nil
+	if manga == nil {
+		return "", false, nil
+	}
+	if chapters != nil {
+		if err := s.setChapters(store, manga, chapters); err != nil {
+			return "", false, err
+		}
+	}
+	return manga.ID, true, store.SetMangas(cacheID, []mangadata.Manga{manga})
+}
+
+// MangaChapterURLs: The URL of every chapter on the manga's chapter list, the one
+// VolumeChapters reads (unfiltered, every volume's), from the cache if VolumeChapters or
+// ChapterMangaID read it.
+func (s *Scraper) MangaChapterURLs(ctx context.Context, store mango.Store, id string) ([]string, error) {
+	id = strings.Trim(id, "/")
+	if !s.MangaChapterURLsSupported() {
+		return nil, fmt.Errorf("manga chapter urls: %w (no GenerateSearchByIDURL)", mango.ErrNotSupported)
+	}
+	mangaURL, err := s.config.GenerateSearchByIDURL(s.config.BaseURL, mango.EscapePath(id))
+	if err != nil {
+		return nil, err
+	}
+	manga := &mango.Manga{ID: id, URL: mangaURL}
+	volume := mango.Volume{Number: 1, Manga_: manga}
+	var chapters []mangadata.Chapter
+	found, err := store.GetChapters(chaptersKey(manga), volume, &chapters)
+	if err != nil {
+		return nil, err
+	}
+	if !found {
+		request, err := s.chaptersRequest(ctx, *manga)
+		if err != nil {
+			return nil, err
+		}
+		err = s.scrapeRequest(rod.WithAction(ctx, s.config.ChapterExtractor.Action), request, mangaURL, func(p *page) error {
+			chapters = s.parseChapters(p, volume)
+			return nil
+		})
+		if err != nil {
+			return nil, err
+		}
+		if err := s.setChapters(store, manga, chapters); err != nil {
+			return nil, err
+		}
+	}
+	urls := make([]string, len(chapters))
+	for i, chapter := range chapters {
+		urls[i] = chapter.Info().URL
+	}
+	return urls, nil
 }
 
 var errorPagePath = regexp.MustCompile(`^/(400|404)/?$`)

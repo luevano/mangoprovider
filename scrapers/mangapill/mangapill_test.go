@@ -2,6 +2,7 @@ package mangapill
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 
@@ -28,7 +29,6 @@ func TestIDs(t *testing.T) {
 	}
 }
 
-// mangapill has no dates, leaving them empty instead of the day it was scraped
 func TestChapterMangaID(t *testing.T) {
 	s, base := scrapertest.New(t, Config(nil), map[string]string{
 		"/manga/2":           "redirect:/manga/2/one-piece",
@@ -50,6 +50,39 @@ func TestChapterMangaID(t *testing.T) {
 	}
 }
 
+// one request per manga: the lookup caches the id by the manga's number and the chapters
+// its page lists, which MangaChapterURLs reads (all of them, "Group 2" ones too)
+func TestMangaChapterURLs(t *testing.T) {
+	s, base, requests := scrapertest.NewCounted(t, Config(nil), map[string]string{
+		"/manga/2":           "redirect:/manga/2/one-piece",
+		"/manga/2/one-piece": "manga.html",
+	})
+	ctx := context.Background()
+	store := mango.NewMemoryStore()
+	for _, chapter := range []string{"chapters/2-10001000/one-piece-chapter-1", "chapters/2-10002000/one-piece-chapter-2"} {
+		if id, found, err := s.ChapterMangaID(ctx, store, base+chapter); id != "2/one-piece" || !found || err != nil {
+			t.Fatalf("ChapterMangaID = %q, %v, %v", id, found, err)
+		}
+	}
+	urls, err := s.MangaChapterURLs(ctx, store, "2/one-piece")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := requests("/manga/2") + requests("/manga/2/one-piece"); got != 2 {
+		t.Errorf("%d requests, want 2 (the redirect and the page)", got)
+	}
+	if len(urls) != 5 || !slices.Contains(urls, base+"chapters/2-20001000/one-piece-chapter-1") || !slices.Contains(urls, base+"chapters/2-10001000/one-piece-chapter-1") {
+		t.Errorf("urls %v", urls)
+	}
+
+	// nothing cached: the manga's page
+	urls, err = s.MangaChapterURLs(ctx, mango.Store{}, "2/one-piece")
+	if err != nil || len(urls) != 5 || requests("/manga/2/one-piece") != 2 {
+		t.Errorf("uncached: %v, %v, %d requests", urls, err, requests("/manga/2/one-piece"))
+	}
+}
+
+// mangapill has no dates, leaving them empty instead of the day it was scraped
 func TestNoDate(t *testing.T) {
 	if Config(nil).ChapterExtractor.Date != nil {
 		t.Error("chapters shouldn't get a date")
