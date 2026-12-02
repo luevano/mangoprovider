@@ -16,7 +16,7 @@ const website = "https://mangadex.org/"
 var providerInfo = libmangal.ProviderInfo{
 	ID:          mango.BundleID + "-mangadex",
 	Name:        "MangaDex",
-	Version:     "0.8.12",
+	Version:     "0.8.13",
 	Description: "MangaDex scraper using mangodex",
 	Website:     website,
 	Settings:    settings,
