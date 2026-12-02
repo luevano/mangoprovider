@@ -18,7 +18,7 @@ import (
 var Info = libmangal.ProviderInfo{
 	ID:          mango.BundleID + "-mangapill",
 	Name:        "Mangapill",
-	Version:     "0.4.6",
+	Version:     "0.4.7",
 	Description: "Mangapill scraper",
 	Website:     "https://mangapill.com/",
 	Icon:        "https://mangapill.com/static/favicon/favicon-32x32.png",
