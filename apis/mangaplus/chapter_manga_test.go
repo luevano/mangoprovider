@@ -60,7 +60,7 @@ func (f *fakePlus) RoundTrip(r *http.Request) (*http.Response, error) {
 		if file == "" {
 			return nil, &http.ProtocolError{ErrorString: "unexpected request " + r.URL.Path}
 		}
-		body, err = os.ReadFile("../../../mangoplus/testdata/" + file)
+		body, err = os.ReadFile("testdata/" + file)
 	}
 	if err != nil {
 		return nil, err
