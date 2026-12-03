@@ -62,7 +62,7 @@ func (d *dex) MangaByID(ctx context.Context, store mango.Store, id string) (mang
 		return nil, false, err
 	}
 	if manga == nil || manga.ID == "" {
-		return nil, false, fmt.Errorf("GET manga %q: no manga in the response", id)
+		return nil, false, fmt.Errorf("GET manga %q: no manga in the response: %w", id, mango.ErrBadResponse)
 	}
 	m := d.dexToMangoManga(manga)
 	return m, true, store.SetMangas(cacheID, []mangadata.Manga{m})

@@ -99,7 +99,11 @@ func (p *Provider) SearchMangas(
 ) ([]mangadata.Manga, error) {
 	p.log.Log("searching mangas with query %q", query)
 
-	mangas, err := p.F.SearchMangas(ctx, p.store, query)
+	var mangas []mangadata.Manga
+	err := p.retryBadResponse(ctx, func() (err error) {
+		mangas, err = p.F.SearchMangas(ctx, p.store, query)
+		return err
+	})
 	if err != nil {
 		return nil, fmt.Errorf("%s: search %q: %w", p.ProviderInfo.ID, query, shared(err))
 	}
@@ -113,7 +117,12 @@ func (p *Provider) MangaByID(ctx context.Context, id string) (mangadata.Manga, b
 		return nil, false, fmt.Errorf("%s: %w", p.ProviderInfo.ID, libmangal.ErrMangaByIDUnsupported)
 	}
 	p.log.Log("getting manga with id %q", id)
-	manga, found, err := p.F.MangaByID(ctx, p.store, id)
+	var manga mangadata.Manga
+	var found bool
+	err := p.retryBadResponse(ctx, func() (err error) {
+		manga, found, err = p.F.MangaByID(ctx, p.store, id)
+		return err
+	})
 	if err != nil {
 		return nil, false, fmt.Errorf("%s: manga %q: %w", p.ProviderInfo.ID, id, shared(err))
 	}
@@ -131,7 +140,12 @@ func (p *Provider) ChapterMangaID(ctx context.Context, chapterURL string) (strin
 		return "", false, fmt.Errorf("%s: %w", p.ProviderInfo.ID, libmangal.ErrChapterMangaIDUnsupported)
 	}
 	p.log.Log("getting the manga id of chapter %q", chapterURL)
-	id, found, err := p.F.ChapterMangaID(ctx, p.store, chapterURL)
+	var id string
+	var found bool
+	err := p.retryBadResponse(ctx, func() (err error) {
+		id, found, err = p.F.ChapterMangaID(ctx, p.store, chapterURL)
+		return err
+	})
 	if err != nil {
 		return "", false, fmt.Errorf("%s: manga id of chapter %q: %w", p.ProviderInfo.ID, chapterURL, shared(err))
 	}
@@ -146,7 +160,11 @@ func (p *Provider) ChapterMangaIDs(ctx context.Context, chapterURLs []string) (m
 		return nil, fmt.Errorf("%s: %w", p.ProviderInfo.ID, libmangal.ErrChapterMangaIDsUnsupported)
 	}
 	p.log.Log("getting the manga ids of %d chapters", len(chapterURLs))
-	ids, err := p.F.ChapterMangaIDs(ctx, p.store, chapterURLs)
+	var ids map[string]string
+	err := p.retryBadResponse(ctx, func() (err error) {
+		ids, err = p.F.ChapterMangaIDs(ctx, p.store, chapterURLs)
+		return err
+	})
 	if err != nil {
 		return ids, fmt.Errorf("%s: manga ids of %d chapters: %w", p.ProviderInfo.ID, len(chapterURLs), shared(err))
 	}
@@ -161,7 +179,11 @@ func (p *Provider) MangaChapterURLs(ctx context.Context, mangaID string) ([]stri
 		return nil, fmt.Errorf("%s: %w", p.ProviderInfo.ID, libmangal.ErrMangaChapterURLsUnsupported)
 	}
 	p.log.Log("getting the chapter urls of manga %q", mangaID)
-	urls, err := p.F.MangaChapterURLs(ctx, p.store, mangaID)
+	var urls []string
+	err := p.retryBadResponse(ctx, func() (err error) {
+		urls, err = p.F.MangaChapterURLs(ctx, p.store, mangaID)
+		return err
+	})
 	if err != nil {
 		return nil, fmt.Errorf("%s: chapter urls of manga %q: %w", p.ProviderInfo.ID, mangaID, shared(err))
 	}
@@ -176,7 +198,11 @@ func (p *Provider) MangaIDsByTitle(ctx context.Context, title string) ([]string,
 		return nil, fmt.Errorf("%s: %w", p.ProviderInfo.ID, libmangal.ErrMangaIDsByTitleUnsupported)
 	}
 	p.log.Log("getting the manga ids of title %q", title)
-	ids, err := p.F.MangaIDsByTitle(ctx, p.store, title)
+	var ids []string
+	err := p.retryBadResponse(ctx, func() (err error) {
+		ids, err = p.F.MangaIDsByTitle(ctx, p.store, title)
+		return err
+	})
 	if err != nil {
 		return nil, fmt.Errorf("%s: manga ids of title %q: %w", p.ProviderInfo.ID, title, shared(err))
 	}
@@ -203,7 +229,11 @@ func (p *Provider) MangaVolumes(
 	}
 
 	p.log.Log("fetching volumes for manga %q", m)
-	volumes, err := p.F.MangaVolumes(ctx, p.store, *m)
+	var volumes []mangadata.Volume
+	err := p.retryBadResponse(ctx, func() (err error) {
+		volumes, err = p.F.MangaVolumes(ctx, p.store, *m)
+		return err
+	})
 	if err != nil {
 		return nil, fmt.Errorf("%s: volumes of %q: %w", p.ProviderInfo.ID, m, shared(err))
 	}
@@ -220,7 +250,11 @@ func (p *Provider) VolumeChapters(
 	}
 
 	p.log.Log("fetching chapters for volume %s", v.String())
-	chapters, err := p.F.VolumeChapters(ctx, p.store, *v)
+	var chapters []mangadata.Chapter
+	err := p.retryBadResponse(ctx, func() (err error) {
+		chapters, err = p.F.VolumeChapters(ctx, p.store, *v)
+		return err
+	})
 	if err != nil {
 		return nil, fmt.Errorf("%s: chapters of %q vol %s: %w", p.ProviderInfo.ID, v.Manga_, v, shared(err))
 	}
@@ -244,7 +278,11 @@ func (p *Provider) ChapterPages(
 	}
 
 	p.log.Log("fetching pages for chapter %q", c)
-	pages, err := p.F.ChapterPages(ctx, p.store, *c)
+	var pages []mangadata.Page
+	err := p.retryBadResponse(ctx, func() (err error) {
+		pages, err = p.F.ChapterPages(ctx, p.store, *c)
+		return err
+	})
 	if err != nil {
 		return nil, fmt.Errorf("%s: pages of chapter %q: %w", p.ProviderInfo.ID, c, shared(err))
 	}
@@ -317,4 +355,34 @@ func GenericGetPageImageWith(
 		Headers: page.Headers,
 		Cookies: page.Cookies,
 	}, options)
+}
+
+// badResponseWaits: before each retry of an ErrBadResponse, the site's hiccups last a while
+var badResponseWaits = []time.Duration{30 * time.Second, 45 * time.Second, time.Minute, time.Minute}
+
+// retryBadResponse: f tried again after each of badResponseWaits while it fails with
+// ErrBadResponse, each wait a status on the log; the last error says how many retries it took.
+func (p *Provider) retryBadResponse(ctx context.Context, f func() error) error {
+	err := f()
+	for i, wait := range badResponseWaits {
+		if !errors.Is(err, ErrBadResponse) {
+			if err == nil && i > 0 {
+				p.log.Log("got it after %d retries", i)
+			}
+			return err
+		}
+		p.log.Status(ctx, "%s, retry %d/%d in %s", err, i+1, len(badResponseWaits), wait)
+		timer := time.NewTimer(wait)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return fmt.Errorf("%w (retried %d times)", err, i)
+		case <-timer.C:
+		}
+		err = f()
+	}
+	if errors.Is(err, ErrBadResponse) {
+		return fmt.Errorf("%w (retried %d times)", err, len(badResponseWaits))
+	}
+	return err
 }

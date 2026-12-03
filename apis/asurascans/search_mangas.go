@@ -2,6 +2,7 @@ package asurascans
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/url"
@@ -47,18 +48,22 @@ func (a *asura) SearchMangas(ctx context.Context, store mango.Store, query strin
 // MangaByID gets the series by its slug (old asuracomic.net ids with their "-<hash>" suffix
 // redirect to the series too).
 func (a *asura) MangaByID(ctx context.Context, _ mango.Store, id string) (mangadata.Manga, bool, error) {
-	var resp struct {
-		Series series `json:"series"`
-	}
-	if err := a.get(ctx, "series/"+url.PathEscape(id), &resp); err != nil {
+	var raw json.RawMessage
+	if err := a.get(ctx, "series/"+url.PathEscape(id), &raw); err != nil {
 		if errors.Is(err, mango.ErrNotFound) {
 			return nil, false, nil
 		}
 		return nil, false, err
 	}
-	// seen once: a 200 without the series, which would be an empty manga (empty cache keys)
+	var resp struct {
+		Series series `json:"series"`
+	}
+	if err := json.Unmarshal(raw, &resp); err != nil {
+		return nil, false, fmt.Errorf("series %q: %w", id, err)
+	}
+	// a 200 without the series now and then, which would be an empty manga (empty cache keys)
 	if resp.Series.Slug == "" {
-		return nil, false, fmt.Errorf("series %q: no series in the response", id)
+		return nil, false, fmt.Errorf("series %q: no series in the response (%.200s): %w", id, raw, mango.ErrBadResponse)
 	}
 	return toManga(resp.Series), true, nil
 }

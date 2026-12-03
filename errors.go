@@ -18,6 +18,9 @@ var (
 	// ErrSiteDown: the website didn't answer (connection error, 5xx, a challenge that couldn't be
 	// solved), another mirror may.
 	ErrSiteDown = errors.New("site down")
+	// ErrBadResponse: the site answered without the data (e.g. a 200 without the manga), a
+	// hiccup that passes: Provider tries again a few times.
+	ErrBadResponse = errors.New("bad response")
 )
 
 // apiError: An error of an api client (mangodex, mangoplus) that also matches the shared

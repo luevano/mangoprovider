@@ -3,6 +3,7 @@ package mangoprovider
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"sync/atomic"
@@ -193,5 +194,40 @@ func TestVolumeChaptersSkipsWithoutID(t *testing.T) {
 	chapters, err := p.VolumeChapters(context.Background(), &Volume{Manga_: &Manga{ID: "m"}})
 	if err != nil || len(chapters) != 1 || chapters[0] != ok {
 		t.Errorf("got %v, %v, want only the chapter with an id", chapters, err)
+	}
+}
+
+func TestBadResponseRetried(t *testing.T) {
+	waits := badResponseWaits
+	badResponseWaits = []time.Duration{time.Millisecond, time.Millisecond, time.Millisecond}
+	t.Cleanup(func() { badResponseWaits = waits })
+
+	want := &Manga{Title: "One Piece", ID: "13"}
+	var calls int
+	p := &Provider{ID: "mango-test", F: Functions{
+		MangaByID: func(_ context.Context, _ Store, id string) (mangadata.Manga, bool, error) {
+			calls++
+			switch {
+			case id == "flaky" && calls < 3, id == "bad":
+				return nil, false, fmt.Errorf("no manga: %w", ErrBadResponse)
+			case id == "fail":
+				return nil, false, errAPI
+			}
+			return want, true, nil
+		},
+	}}
+	ctx := context.Background()
+
+	if manga, found, err := p.MangaByID(ctx, "flaky"); err != nil || !found || manga != want || calls != 3 {
+		t.Errorf("flaky: %v, %v, %v after %d calls", manga, found, err, calls)
+	}
+	calls = 0
+	if _, _, err := p.MangaByID(ctx, "bad"); !errors.Is(err, ErrBadResponse) || calls != 4 ||
+		err.Error() != `mango-test: manga "bad": no manga: bad response (retried 3 times)` {
+		t.Errorf("bad: %v after %d calls", err, calls)
+	}
+	calls = 0
+	if _, _, err := p.MangaByID(ctx, "fail"); !errors.Is(err, errAPI) || calls != 1 {
+		t.Errorf("other errors aren't retried: %v after %d calls", err, calls)
 	}
 }

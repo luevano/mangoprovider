@@ -79,7 +79,7 @@ func TestMangaByID(t *testing.T) {
 	if manga, found, err := a.MangaByID(context.Background(), mango.Store{}, "nope"); err != nil || found {
 		t.Errorf("unknown id: %v, %v, %v, want not found", manga, found, err)
 	}
-	if manga, found, err := a.MangaByID(context.Background(), mango.Store{}, "empty"); err == nil || found {
+	if manga, found, err := a.MangaByID(context.Background(), mango.Store{}, "empty"); !errors.Is(err, mango.ErrBadResponse) || found {
 		t.Errorf("no series: %v, %v, %v, want an error", manga, found, err)
 	}
 }
