@@ -25,7 +25,7 @@ const (
 var providerInfo = libmangal.ProviderInfo{
 	ID:          mango.BundleID + "-asurascans",
 	Name:        "AsuraScans",
-	Version:     "0.4.8",
+	Version:     "0.4.9",
 	Description: "AsuraScans, from the site's API",
 	Website:     website,
 	Icon:        website + "icons/apple-touch-icon.png",
