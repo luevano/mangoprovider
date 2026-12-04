@@ -55,13 +55,20 @@ func (a *asura) MangaByID(ctx context.Context, _ mango.Store, id string) (mangad
 		}
 		return nil, false, err
 	}
+	// the api is moving to its other endpoints' {"data": …} wrapper: some replies have it
 	var resp struct {
 		Series series `json:"series"`
+		Data   struct {
+			Series series `json:"series"`
+		} `json:"data"`
 	}
 	if err := json.Unmarshal(raw, &resp); err != nil {
 		return nil, false, fmt.Errorf("series %q: %w", id, err)
 	}
-	// a 200 without the series now and then, which would be an empty manga (empty cache keys)
+	if resp.Series.Slug == "" {
+		resp.Series = resp.Data.Series
+	}
+	// without the series it would be an empty manga (empty cache keys)
 	if resp.Series.Slug == "" {
 		return nil, false, fmt.Errorf("series %q: no series in the response (%.200s): %w", id, raw, mango.ErrBadResponse)
 	}
