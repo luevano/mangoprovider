@@ -6,6 +6,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/luevano/libmangal"
 	"github.com/luevano/libmangal/mangadata"
 	"github.com/philippgille/gokv"
 	"github.com/philippgille/gokv/syncmap"
@@ -72,5 +73,41 @@ func TestStoreDebug(t *testing.T) {
 	}
 	if found, _ := store.GetMangas("q", "q", &mangas); !found || !slices.Equal(lines, []string{"mango-test: mangas q cached"}) {
 		t.Errorf("hit: %t, %v", found, lines)
+	}
+}
+
+// under libmangal.Fresh the provider asks the site again and replaces the cached answer
+func TestStoreFresh(t *testing.T) {
+	asked := 0
+	p := &Provider{store: NewMemoryStore(), log: &Logger{}}
+	p.F.SearchMangas = func(_ context.Context, store Store, query string) ([]mangadata.Manga, error) {
+		var mangas []mangadata.Manga
+		if found, err := store.GetMangas(query, query, &mangas); err != nil || found {
+			return mangas, err
+		}
+		asked++
+		mangas = []mangadata.Manga{&Manga{ID: fmt.Sprint(asked)}}
+		return mangas, store.SetMangas(query, mangas)
+	}
+	search := func(ctx context.Context) string {
+		t.Helper()
+		mangas, err := p.SearchMangas(ctx, "q")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return mangas[0].(*Manga).ID
+	}
+	ctx := context.Background()
+	if id := search(ctx); id != "1" {
+		t.Errorf("first: %s", id)
+	}
+	if id := search(ctx); id != "1" || asked != 1 {
+		t.Errorf("cached: %s, asked %d", id, asked)
+	}
+	if id := search(libmangal.Fresh(ctx)); id != "2" || asked != 2 {
+		t.Errorf("fresh: %s, asked %d", id, asked)
+	}
+	if id := search(ctx); id != "2" || asked != 2 {
+		t.Errorf("replaced: %s, asked %d", id, asked)
 	}
 }

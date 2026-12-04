@@ -1,10 +1,12 @@
 package mangoprovider
 
 import (
+	"context"
 	"encoding/gob"
 	"errors"
 	"fmt"
 
+	"github.com/luevano/libmangal"
 	"github.com/luevano/libmangal/mangadata"
 	"github.com/philippgille/gokv"
 	"github.com/philippgille/gokv/encoding"
@@ -44,6 +46,8 @@ func init() {
 type Store struct {
 	mangas, volumes, chapters, mirrors gokv.Store
 	log                                *Logger
+	// fresh: Get* miss so the site is asked again, Set* still replace the cached copy
+	fresh bool
 	// debug: Optional, see Options.Debug
 	debug func(format string, a ...any)
 }
@@ -53,6 +57,12 @@ func (s Store) hit(bucket, key string) {
 	if s.debug != nil {
 		s.debug("%s %s cached", bucket, key)
 	}
+}
+
+// forContext: The store to use under ctx, see libmangal.Fresh.
+func (s Store) forContext(ctx context.Context) Store {
+	s.fresh = libmangal.IsFresh(ctx)
+	return s
 }
 
 func openStore(open func(bucketName string) (gokv.Store, error), log *Logger) (Store, error) {
@@ -117,7 +127,7 @@ func (s Store) SetMangas(cacheID string, mangas []mangadata.Manga) error {
 }
 
 func (s Store) GetMangas(cacheID string, query string, mangas *[]mangadata.Manga) (bool, error) {
-	if s.mangas == nil {
+	if s.mangas == nil || s.fresh {
 		return false, nil
 	}
 	found, err := s.mangas.Get(cacheID, mangas)
@@ -140,7 +150,7 @@ func (s Store) SetVolumes(cacheID string, volumes []mangadata.Volume) error {
 }
 
 func (s Store) GetVolumes(cacheID string, manga Manga, volumes *[]mangadata.Volume) (bool, error) {
-	if s.volumes == nil {
+	if s.volumes == nil || s.fresh {
 		return false, nil
 	}
 	var foundVolumes []mangadata.Volume
@@ -176,7 +186,7 @@ func (s Store) SetChapters(cacheID string, chapters []mangadata.Chapter) error {
 }
 
 func (s Store) GetChapters(cacheID string, volume Volume, chapters *[]mangadata.Chapter) (bool, error) {
-	if s.chapters == nil {
+	if s.chapters == nil || s.fresh {
 		return false, nil
 	}
 	var foundChapters []mangadata.Chapter

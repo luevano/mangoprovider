@@ -101,7 +101,7 @@ func (p *Provider) SearchMangas(
 
 	var mangas []mangadata.Manga
 	err := p.retryBadResponse(ctx, func() (err error) {
-		mangas, err = p.F.SearchMangas(ctx, p.store, query)
+		mangas, err = p.F.SearchMangas(ctx, p.store.forContext(ctx), query)
 		return err
 	})
 	if err != nil {
@@ -120,7 +120,7 @@ func (p *Provider) MangaByID(ctx context.Context, id string) (mangadata.Manga, b
 	var manga mangadata.Manga
 	var found bool
 	err := p.retryBadResponse(ctx, func() (err error) {
-		manga, found, err = p.F.MangaByID(ctx, p.store, id)
+		manga, found, err = p.F.MangaByID(ctx, p.store.forContext(ctx), id)
 		return err
 	})
 	if err != nil {
@@ -143,7 +143,7 @@ func (p *Provider) ChapterMangaID(ctx context.Context, chapterURL string) (strin
 	var id string
 	var found bool
 	err := p.retryBadResponse(ctx, func() (err error) {
-		id, found, err = p.F.ChapterMangaID(ctx, p.store, chapterURL)
+		id, found, err = p.F.ChapterMangaID(ctx, p.store.forContext(ctx), chapterURL)
 		return err
 	})
 	if err != nil {
@@ -162,7 +162,7 @@ func (p *Provider) ChapterMangaIDs(ctx context.Context, chapterURLs []string) (m
 	p.log.Log("getting the manga ids of %d chapters", len(chapterURLs))
 	var ids map[string]string
 	err := p.retryBadResponse(ctx, func() (err error) {
-		ids, err = p.F.ChapterMangaIDs(ctx, p.store, chapterURLs)
+		ids, err = p.F.ChapterMangaIDs(ctx, p.store.forContext(ctx), chapterURLs)
 		return err
 	})
 	if err != nil {
@@ -181,7 +181,7 @@ func (p *Provider) MangaChapterURLs(ctx context.Context, mangaID string) ([]stri
 	p.log.Log("getting the chapter urls of manga %q", mangaID)
 	var urls []string
 	err := p.retryBadResponse(ctx, func() (err error) {
-		urls, err = p.F.MangaChapterURLs(ctx, p.store, mangaID)
+		urls, err = p.F.MangaChapterURLs(ctx, p.store.forContext(ctx), mangaID)
 		return err
 	})
 	if err != nil {
@@ -200,7 +200,7 @@ func (p *Provider) MangaIDsByTitle(ctx context.Context, title string) ([]string,
 	p.log.Log("getting the manga ids of title %q", title)
 	var ids []string
 	err := p.retryBadResponse(ctx, func() (err error) {
-		ids, err = p.F.MangaIDsByTitle(ctx, p.store, title)
+		ids, err = p.F.MangaIDsByTitle(ctx, p.store.forContext(ctx), title)
 		return err
 	})
 	if err != nil {
@@ -231,7 +231,7 @@ func (p *Provider) MangaVolumes(
 	p.log.Log("fetching volumes for manga %q", m)
 	var volumes []mangadata.Volume
 	err := p.retryBadResponse(ctx, func() (err error) {
-		volumes, err = p.F.MangaVolumes(ctx, p.store, *m)
+		volumes, err = p.F.MangaVolumes(ctx, p.store.forContext(ctx), *m)
 		return err
 	})
 	if err != nil {
@@ -252,7 +252,7 @@ func (p *Provider) VolumeChapters(
 	p.log.Log("fetching chapters for volume %s", v.String())
 	var chapters []mangadata.Chapter
 	err := p.retryBadResponse(ctx, func() (err error) {
-		chapters, err = p.F.VolumeChapters(ctx, p.store, *v)
+		chapters, err = p.F.VolumeChapters(ctx, p.store.forContext(ctx), *v)
 		return err
 	})
 	if err != nil {
@@ -280,7 +280,7 @@ func (p *Provider) ChapterPages(
 	p.log.Log("fetching pages for chapter %q", c)
 	var pages []mangadata.Page
 	err := p.retryBadResponse(ctx, func() (err error) {
-		pages, err = p.F.ChapterPages(ctx, p.store, *c)
+		pages, err = p.F.ChapterPages(ctx, p.store.forContext(ctx), *c)
 		return err
 	})
 	if err != nil {
