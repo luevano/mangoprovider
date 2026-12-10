@@ -855,9 +855,19 @@ func TestMetadata(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx, store := context.Background(), mango.NewMemoryStore()
+	ctx := context.Background()
+	// through the provider, which fills the shared fields
+	loader := &mango.Loader{ProviderInfo: libmangal.ProviderInfo{ID: config.Name, Name: "Test"}, Options: testOptions(),
+		F: func(context.Context, *mango.Logger) (mango.Functions, error) {
+			return mango.Functions{SearchMangas: s.SearchMangas, MangaVolumes: s.MangaVolumes, VolumeChapters: s.VolumeChapters}, nil
+		}}
+	provider, err := loader.Load(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := provider.(*mango.Provider)
 
-	mangas, err := s.SearchMangas(ctx, store, "q")
+	mangas, err := p.SearchMangas(ctx, "q")
 	if err != nil || len(mangas) != 2 {
 		t.Fatalf("search: %v, %v", mangas, err)
 	}
@@ -868,7 +878,7 @@ func TestMetadata(t *testing.T) {
 
 	// the manga's page is read for its volumes, the search result gets its metadata
 	a := mangas[0].(*mango.Manga)
-	volumes, err := s.MangaVolumes(ctx, store, *a)
+	volumes, err := p.MangaVolumes(ctx, a)
 	if err != nil || len(volumes) != 1 {
 		t.Fatalf("volumes: %v, %v", volumes, err)
 	}
@@ -879,26 +889,26 @@ func TestMetadata(t *testing.T) {
 	}
 
 	// a later search: its results get it from the cache, the volumes too
-	again, err := s.SearchMangas(ctx, store, "q")
+	again, err := p.SearchMangas(ctx, "q")
 	if err != nil || again[0].Metadata().StartDate().Year != 2001 || again[1].Metadata().Title() != "" {
 		t.Fatalf("search again: %v, %v", again, err)
 	}
 	b := *again[0].(*mango.Manga)
 	b.Metadata_ = new(metadata.Metadata)
-	if _, err := s.MangaVolumes(ctx, store, b); err != nil || (*b.Metadata_).Title() != "A" || requests["/manga/a"] != 1 {
+	if _, err := p.MangaVolumes(ctx, &b); err != nil || (*b.Metadata_).Title() != "A" || requests["/manga/a"] != 1 {
 		t.Errorf("cached: %v, %v, %d requests", err, *b.Metadata_, requests["/manga/a"])
 	}
 
 	// without a start date in the page, the oldest chapter's
 	bManga := again[1].(*mango.Manga)
-	volumes, err = s.MangaVolumes(ctx, store, *bManga)
+	volumes, err = p.MangaVolumes(ctx, bManga)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got := bManga.Metadata().StartDate(); got != (metadata.Date{}) {
 		t.Errorf("b before the chapters: %v", got)
 	}
-	if _, err := s.VolumeChapters(ctx, store, *volumes[0].(*mango.Volume)); err != nil {
+	if _, err := p.VolumeChapters(ctx, volumes[0]); err != nil {
 		t.Fatal(err)
 	}
 	if got := bManga.Metadata().StartDate().String(); got != "2011-03-04" {
@@ -908,14 +918,14 @@ func TestMetadata(t *testing.T) {
 	// metadata the caller set (e.g. AniList's) is left as is
 	var anilist metadata.Metadata = &mangadata.Metadata{EnglishTitle: "From AniList", ProviderIDCode: "al"}
 	c := mango.Manga{ID: "b", URL: server.URL + "/manga/b", Title: "B", Metadata_: &anilist}
-	volumes, err = s.MangaVolumes(ctx, mango.Store{}, c)
+	volumes, err = p.MangaVolumes(ctx, &c)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.VolumeChapters(ctx, mango.Store{}, *volumes[0].(*mango.Volume)); err != nil {
+	if _, err := p.VolumeChapters(ctx, volumes[0]); err != nil {
 		t.Fatal(err)
 	}
-	if got := anilist.(*mangadata.Metadata); got.Title() != "From AniList" || got.DateStart != (metadata.Date{}) {
+	if got := anilist.(*mangadata.Metadata); got.Title() != "From AniList" || got.DateStart != (metadata.Date{}) || got.ProviderID != "" {
 		t.Errorf("anilist's: %+v", got)
 	}
 }

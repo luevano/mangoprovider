@@ -176,9 +176,9 @@ func TestMetadata(t *testing.T) {
 		"/manga/2/one-piece": "manga.html",
 	})
 	ctx := context.Background()
-	store := mango.NewMemoryStore()
+	p := scrapertest.Provider(t, s, Info.ID)
 
-	manga, found, err := s.MangaByID(ctx, store, "2/one-piece")
+	manga, found, err := p.MangaByID(ctx, "2/one-piece")
 	if err != nil || !found {
 		t.Fatalf("by id: %v, %v, %v", manga, found, err)
 	}
@@ -196,7 +196,7 @@ func TestMetadata(t *testing.T) {
 	}
 
 	// a search result gets it from the cache
-	mangas, err := s.SearchMangas(ctx, store, "one piece")
+	mangas, err := p.SearchMangas(ctx, "one piece")
 	if err != nil || len(mangas) != 3 {
 		t.Fatalf("search: %v, %v", mangas, err)
 	}

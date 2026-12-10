@@ -1,6 +1,7 @@
 package mangadex
 
 import (
+	"context"
 	"slices"
 	"strings"
 	"testing"
@@ -179,7 +180,12 @@ func TestMetadataLinks(t *testing.T) {
 		{"33", "[al:30013]"},                     // an old one, unknown to the api
 	} {
 		manga.Attributes.Links = mangodex.LocalisedStrings{Values: map[string]string{"al": "30013", "mu": tt.mu}}
-		meta := d.dexToMetadata(manga)
+		// through the provider, which fills the shared fields
+		p := &mango.Provider{ProviderInfo: providerInfo, F: mango.Functions{MangaByID: func(context.Context, mango.Store, string) (mangadata.Manga, bool, error) {
+			return d.toManga(manga), true, nil
+		}}}
+		m, _, _ := p.MangaByID(context.Background(), manga.ID)
+		meta := m.Metadata().(*mangadata.Metadata)
 		var got []string
 		for _, id := range meta.ExtraIDs() {
 			got = append(got, string(id.Code)+":"+id.Raw)
@@ -187,8 +193,8 @@ func TestMetadataLinks(t *testing.T) {
 		if s := "[" + strings.Join(got, " ") + "]"; s != tt.want {
 			t.Errorf("mu %q: got %s, want %s", tt.mu, s, tt.want)
 		}
-		if code := meta.ID().Code; string(code) != mango.SiteCode(providerInfo.ID) {
-			t.Errorf("code %q", code)
+		if id := meta.ID(); id.Code != "mangadex" || id.Raw != manga.ID || meta.URL() != website+"title/"+manga.ID {
+			t.Errorf("id %+v, url %q", id, meta.URL())
 		}
 		if meta.DateStart != (metadata.Date{Year: 1997}) {
 			t.Errorf("start %v", meta.DateStart)

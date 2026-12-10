@@ -45,13 +45,15 @@ func newTest(t *testing.T) *asura {
 
 func TestSearch(t *testing.T) {
 	a := newTest(t)
-	mangas, err := a.search(context.Background(), "solo")
+	p := &mango.Provider{ProviderInfo: providerInfo, F: mango.Functions{SearchMangas: a.SearchMangas}}
+	mangas, err := p.SearchMangas(context.Background(), "solo")
 	if err != nil || len(mangas) != 1 {
 		t.Fatalf("got %v, %v", mangas, err)
 	}
 	m := mangas[0].(*mango.Manga)
 	meta := *m.Metadata_
-	if m.ID != "solo-farming-in-the-tower" || m.URL != website+"comics/solo-farming-in-the-tower-bd5bdaf8" || meta.Country() != "KR" || len(meta.AlternateTitles()) != 1 || string(meta.ID().Code) != mango.SiteCode(providerInfo.ID) {
+	if m.ID != "solo-farming-in-the-tower" || m.URL != website+"comics/solo-farming-in-the-tower-bd5bdaf8" || meta.Country() != "KR" || len(meta.AlternateTitles()) != 1 ||
+		meta.ID().Code != "asurascans" || meta.ID().Raw != m.ID || meta.URL() != m.URL || meta.Cover() != m.Cover {
 		t.Errorf("got %+v, %+v", m, meta)
 	}
 }

@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/luevano/libmangal/mangadata"
 	"github.com/luevano/libmangal/metadata"
 	"github.com/luevano/mangoplus"
 	mango "github.com/luevano/mangoprovider"
@@ -61,7 +62,7 @@ func TestGetPageImage(t *testing.T) {
 	}
 }
 
-func TestPlusToMetadata(t *testing.T) {
+func TestToMetadata(t *testing.T) {
 	detail := &mangoplus.TitleDetailView{
 		Title:         &mangoplus.Title{TitleId: 100020, Name: "One Piece", Author: "Eiichiro Oda", PortraitImageUrl: "https://img/portrait.jpg"},
 		TitleImageUrl: "https://img/banner.jpg",
@@ -70,7 +71,16 @@ func TestPlusToMetadata(t *testing.T) {
 		// noon utc, the same day anywhere around the americas and europe
 		ChapterListV2: []*mangoplus.Chapter{{StartTimeStamp: 1611748800}},
 	}
-	meta := (&plus{}).plusToMetadata(detail)
+	// through the provider, which fills the shared fields
+	p := &mango.Provider{ProviderInfo: providerInfo, F: mango.Functions{MangaByID: func(context.Context, mango.Store, string) (mangadata.Manga, bool, error) {
+		m, err := (&plus{}).toManga(detail)
+		return m, true, err
+	}}}
+	m, _, err := p.MangaByID(context.Background(), "100020")
+	if err != nil {
+		t.Fatal(err)
+	}
+	meta := m.Metadata().(*mangadata.Metadata)
 	if meta.Title() != "One Piece" || meta.Summary != "Pirates." || meta.Cover() != "https://img/portrait.jpg" ||
 		meta.Banner() != "https://img/banner.jpg" || meta.URL() != website+"titles/100020" || meta.ProviderID != "100020" ||
 		meta.ProviderIDCode != "mangaplus" || len(meta.AuthorList) != 1 || meta.AuthorList[0] != "Eiichiro Oda" {
@@ -87,13 +97,13 @@ func TestPlusToMetadata(t *testing.T) {
 		mangoplus.ReleaseSchedule_DISABLED:  metadata.StatusHiatus,
 	} {
 		detail.TitleLabels.ReleaseSchedule = schedule
-		if got := (&plus{}).plusToMetadata(detail).Status(); got != want {
+		if got := (&plus{}).toMetadata(detail).Status(); got != want {
 			t.Errorf("%s: wanted %s, got %s", schedule, want, got)
 		}
 	}
 
 	// no chapters, no date
-	if got := (&plus{}).plusToMetadata(&mangoplus.TitleDetailView{Title: &mangoplus.Title{TitleId: 1}}).StartDate(); got.Year != 0 {
+	if got := (&plus{}).toMetadata(&mangoplus.TitleDetailView{Title: &mangoplus.Title{TitleId: 1}}).StartDate(); got.Year != 0 {
 		t.Errorf("wanted no start date, got %v", got)
 	}
 }

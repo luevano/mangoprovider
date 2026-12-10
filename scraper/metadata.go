@@ -19,8 +19,8 @@ type MetadataExtractor struct {
 	// Deprecated: IDCode is ignored: the code is the provider's (mango.SiteCode of the provider id, Configuration.Name).
 	IDCode string
 	// Extract: Fills meta from the manga's page: alternate titles, start date, status,
-	// authors, artists, genres, tags, summary, cover, ... The scraper fills in the rest: the
-	// title (the manga's if none), the cover (same), the url and the provider ids.
+	// authors, artists, genres, tags, summary, cover, ... The scraper fills in the title (the
+	// manga's if none), the url and the manga id; the provider the rest (cover, code).
 	Extract func(page *goquery.Selection, meta *mangadata.Metadata)
 	// StartFromChapters: Without a start date in the page, the oldest chapter's date is the
 	// start (e.g. madara sites show none): close enough for matching (a year off only costs a
@@ -49,8 +49,9 @@ func (s *Scraper) ownMetadata(manga *mango.Manga) (*mangadata.Metadata, bool) {
 		return nil, false
 	}
 	meta, ok := (*manga.Metadata_).(*mangadata.Metadata)
-	// its own: the provider's id is the manga's (one set by the caller isn't)
-	return meta, ok && meta.Title() != "" && meta.ProviderID == manga.ID
+	// its own: the provider's id is the manga's, the code (once set) the provider's
+	return meta, ok && meta.Title() != "" && meta.ProviderID == manga.ID &&
+		(meta.ProviderIDCode == "" || meta.ProviderIDCode == mango.SiteCode(s.config.Name))
 }
 
 // extractMetadata: The manga's metadata in its page.
@@ -69,14 +70,12 @@ func (s *Scraper) extractMetadata(p *page, manga *mango.Manga) *mangadata.Metada
 	}
 	meta.Synonyms = synonyms
 	meta.Summary = strings.TrimSpace(meta.Summary)
-	if meta.CoverImage == "" {
-		meta.CoverImage = manga.Cover
-	} else if abs := p.absoluteURL(meta.CoverImage); abs != "" {
+	if abs := p.absoluteURL(meta.CoverImage); meta.CoverImage != "" && abs != "" {
 		meta.CoverImage = abs
 	}
 	meta.SourceURL = p.url.String()
+	// marks it as this scraper's, see ownMetadata
 	meta.ProviderID = manga.ID
-	meta.ProviderIDCode = mango.SiteCode(s.config.Name)
 	return meta
 }
 

@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/luevano/libmangal"
+	"github.com/luevano/libmangal/metadata"
 	"github.com/luevano/libmangal/progress"
 	mango "github.com/luevano/mangoprovider"
 	"github.com/luevano/mangoprovider/fetch"
@@ -282,9 +283,11 @@ func TestPageImageFallback(t *testing.T) {
 func TestMangaByID(t *testing.T) {
 	page := `<div class="manga-info-top"><ul class="manga-info-text"><li><h1>Solo Leveling</h1></li><li>Author(s) : Chugong</li><li>Status : Completed</li></ul></div>`
 	m := newTest(t, false, map[string]string{"/manga/solo-leveling": page, "/manga/empty": "<html></html>"})
-	manga, found, err := m.MangaByID(context.Background(), mango.Store{}, "solo-leveling")
+	p := &mango.Provider{ProviderInfo: m.info, F: mango.Functions{MangaByID: m.MangaByID}}
+	manga, found, err := p.MangaByID(context.Background(), "solo-leveling")
 	if err != nil || !found || manga.Info().Title != "Solo Leveling" || manga.Info().ID != "solo-leveling" ||
-		string(manga.Metadata().ID().Code) != mango.SiteCode(m.info.ID) {
+		string(manga.Metadata().ID().Code) != mango.SiteCode(m.info.ID) || manga.Metadata().ID().Raw != "solo-leveling" ||
+		manga.Metadata().URL() != manga.Info().URL || manga.Metadata().Status() != metadata.StatusFinished {
 		t.Fatalf("got %v, %v, %v", manga, found, err)
 	}
 	if manga, found, err := m.MangaByID(context.Background(), mango.Store{}, "nope"); err != nil || found {

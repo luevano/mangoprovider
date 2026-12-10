@@ -5,11 +5,9 @@ import (
 	"errors"
 	"net/url"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/luevano/libmangal/mangadata"
-	"github.com/luevano/libmangal/metadata"
 	mango "github.com/luevano/mangoprovider"
 )
 
@@ -71,41 +69,4 @@ func (f *flame) MangaByID(ctx context.Context, _ mango.Store, id string) (mangad
 		return nil, false, nil
 	}
 	return toManga(props.Series), true, nil
-}
-
-func toManga(s series) *mango.Manga {
-	id := strconv.Itoa(s.ID)
-	cover := ""
-	if s.Cover != "" {
-		cover = cdn + id + "/" + s.Cover
-	}
-	var alt []string
-	for _, t := range s.AltTitles {
-		if t = strings.TrimSpace(t); t != "" {
-			alt = append(alt, t)
-		}
-	}
-	var meta metadata.Metadata = &mangadata.Metadata{
-		EnglishTitle:      s.Title,
-		Synonyms:          alt,
-		PublicationFormat: s.Type,
-		Summary:           s.Description,
-		CoverImage:        cover,
-		AuthorList:        s.Author,
-		ArtistList:        s.Artist,
-		GenreList:         s.Categories,
-		DateStart:         metadata.Date{Year: s.Year},
-		PublicationStatus: mango.ParseStatus(s.Status),
-		CountryOfOrigin:   s.Country,
-		SourceURL:         website + "series/" + id,
-		ProviderID:        id,
-		ProviderIDCode:    mango.SiteCode(providerInfo.ID),
-	}
-	return &mango.Manga{
-		Title:     s.Title,
-		URL:       website + "series/" + id,
-		ID:        id,
-		Cover:     cover,
-		Metadata_: &meta,
-	}
 }

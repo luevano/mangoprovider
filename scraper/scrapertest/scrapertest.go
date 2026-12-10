@@ -12,6 +12,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/luevano/libmangal"
 	mango "github.com/luevano/mangoprovider"
 	"github.com/luevano/mangoprovider/scraper"
 )
@@ -101,4 +102,20 @@ func match(files map[string]string, path string, params url.Values) (string, boo
 		}
 	}
 	return file, ok
+}
+
+// Provider is s as its provider (with the id), which fills the metadata every site shares,
+// with a cache in memory.
+func Provider(t *testing.T, s *scraper.Scraper, id string) *mango.Provider {
+	t.Helper()
+	loader := &mango.Loader{ProviderInfo: libmangal.ProviderInfo{ID: id, Name: id}, Options: Options(),
+		F: func(context.Context, *mango.Logger) (mango.Functions, error) {
+			return mango.Functions{SearchMangas: s.SearchMangas, MangaByID: s.MangaByID, MangaVolumes: s.MangaVolumes, VolumeChapters: s.VolumeChapters, ChapterPages: s.ChapterPages}, nil
+		}}
+	p, err := loader.Load(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { p.Close() })
+	return p.(*mango.Provider)
 }

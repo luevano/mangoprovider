@@ -107,6 +107,9 @@ func (p *Provider) SearchMangas(
 	if err != nil {
 		return nil, fmt.Errorf("%s: search %q: %w", p.ProviderInfo.ID, query, shared(err))
 	}
+	for _, manga := range mangas {
+		p.fill(manga)
+	}
 	return mangas, nil
 }
 
@@ -129,6 +132,7 @@ func (p *Provider) MangaByID(ctx context.Context, id string) (mangadata.Manga, b
 	if !found || manga == nil {
 		return nil, false, nil
 	}
+	p.fill(manga)
 	return manga, true, nil
 }
 
@@ -237,7 +241,28 @@ func (p *Provider) MangaVolumes(
 	if err != nil {
 		return nil, fmt.Errorf("%s: volumes of %q: %w", p.ProviderInfo.ID, m, shared(err))
 	}
+	// the metadata may be read with the volumes (the scrapers)
+	p.fill(m)
 	return volumes, nil
+}
+
+// fill: The metadata fields every site shares, from the manga, where the site's package left
+// them empty: done here once for every manga a provider returns. Metadata without a title
+// (a scraper's search result) or set by the caller (e.g. AniList's) is left as is.
+func (p *Provider) fill(manga mangadata.Manga) {
+	m, ok := manga.(*Manga)
+	if !ok || m.Metadata_ == nil {
+		return
+	}
+	code := SiteCode(p.ProviderInfo.ID)
+	meta, ok := (*m.Metadata_).(*mangadata.Metadata)
+	if !ok || meta.Title() == "" || (meta.ProviderIDCode != "" && meta.ProviderIDCode != code) {
+		return
+	}
+	meta.ProviderID = cmp.Or(meta.ProviderID, m.ID)
+	meta.ProviderIDCode = code
+	meta.SourceURL = cmp.Or(meta.SourceURL, m.URL)
+	meta.CoverImage = cmp.Or(meta.CoverImage, m.Cover)
 }
 
 func (p *Provider) VolumeChapters(

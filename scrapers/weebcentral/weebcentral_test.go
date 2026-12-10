@@ -63,6 +63,7 @@ func TestScrape(t *testing.T) {
 		"/series/" + id + "/full-chapter-list":        "chapters.html",
 		"/chapters/01J76XZ2DN3PRYRCWZSV1WB0TB/images": "images.html",
 	})
+	p := scrapertest.Provider(t, s, Info.ID)
 	ctx := context.Background()
 
 	mangas, err := s.SearchMangas(ctx, mango.Store{}, "one piece")
@@ -84,7 +85,7 @@ func TestScrape(t *testing.T) {
 		}
 	}
 
-	manga, found, err := s.MangaByID(ctx, mango.Store{}, id)
+	manga, found, err := p.MangaByID(ctx, id)
 	if err != nil || !found {
 		t.Fatalf("by id: %v, %v, %v", manga, found, err)
 	}
@@ -107,11 +108,11 @@ func TestScrape(t *testing.T) {
 	}
 
 	m := *mangas[0].(*mango.Manga)
-	volumes, err := s.MangaVolumes(ctx, mango.Store{}, m)
+	volumes, err := p.MangaVolumes(ctx, &m)
 	if err != nil || len(volumes) != 1 {
 		t.Fatalf("volumes: %v, %v", volumes, err)
 	}
-	chapters, err := s.VolumeChapters(ctx, mango.Store{}, *volumes[0].(*mango.Volume))
+	chapters, err := p.VolumeChapters(ctx, volumes[0])
 	if err != nil {
 		t.Fatal(err)
 	}

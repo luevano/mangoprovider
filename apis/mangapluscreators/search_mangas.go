@@ -5,8 +5,6 @@ import (
 	"fmt"
 
 	"github.com/luevano/libmangal/mangadata"
-	"github.com/luevano/libmangal/metadata"
-	"github.com/luevano/mangoplus/creators"
 	mango "github.com/luevano/mangoprovider"
 )
 
@@ -48,7 +46,7 @@ func (c *mpc) searchMangas(ctx context.Context, mangas *[]mangadata.Manga, query
 			break
 		}
 		for _, title := range *titlesDTO.TitleList {
-			*mangas = append(*mangas, c.mpcToMangoManga(title))
+			*mangas = append(*mangas, c.toManga(title))
 		}
 		if titlesDTO.Pagination == nil || !titlesDTO.Pagination.HasNextPage() {
 			break
@@ -56,36 +54,4 @@ func (c *mpc) searchMangas(ctx context.Context, mangas *[]mangadata.Manga, query
 		page++
 	}
 	return nil
-}
-
-func (c *mpc) mpcToMangoManga(title creators.Title) *mango.Manga {
-	meta := c.mpcToMetadata(title)
-	var m metadata.Metadata = meta
-	return &mango.Manga{
-		Title:     meta.Title(),
-		URL:       meta.URL(),
-		ID:        title.TitleID,
-		Cover:     meta.Cover(),
-		Metadata_: &m,
-	}
-}
-
-func (c *mpc) mpcToMetadata(title creators.Title) metadata.Metadata {
-	// TODO: decide if an id should be parsed from the provided string,
-	// usually coming with "fm" in front
-	//
-	// Assume it is in english, there are no alternate titles
-	// There is really not much info...
-	return &mangadata.Metadata{
-		EnglishTitle:      title.Title,
-		Summary:           title.Description,
-		CoverImage:        title.ThumbnailURL,
-		AuthorList:        []string{title.HandleName},
-		ArtistList:        []string{title.HandleName},
-		DateStart:         parseTSMilli(title.FirstPublishDate),
-		PublicationStatus: metadata.StatusUnknown, // mpc doesn't provide a status
-		SourceURL:         fmt.Sprintf("%stitles/%s", website, title.TitleID),
-		ProviderID:        title.TitleID,
-		ProviderIDCode:    mango.SiteCode(providerInfo.ID),
-	}
 }

@@ -45,13 +45,15 @@ func newTest(t *testing.T) *flame {
 
 func TestMangaByIDMetadata(t *testing.T) {
 	f := newTest(t)
-	manga, found, err := f.MangaByID(context.Background(), mango.Store{}, "2")
+	p := &mango.Provider{ProviderInfo: providerInfo, F: mango.Functions{MangaByID: f.MangaByID}}
+	manga, found, err := p.MangaByID(context.Background(), "2")
 	if err != nil || !found {
 		t.Fatalf("got %v, %v, %v", manga, found, err)
 	}
 	m := manga.(*mango.Manga)
 	meta := *m.Metadata_
-	if m.ID != "2" || m.Cover != cdn+"2/thumbnail.png" || meta.Title() != "Omniscient Reader's Viewpoint" || len(meta.AlternateTitles()) != 1 || string(meta.ID().Code) != mango.SiteCode(providerInfo.ID) {
+	if m.ID != "2" || m.Cover != cdn+"2/thumbnail.png" || meta.Title() != "Omniscient Reader's Viewpoint" || len(meta.AlternateTitles()) != 1 ||
+		meta.ID().Code != "flamecomics" || meta.ID().Raw != "2" || meta.URL() != website+"series/2" || meta.Cover() != m.Cover {
 		t.Errorf("got %+v, %+v", m, meta)
 	}
 
