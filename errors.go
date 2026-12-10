@@ -12,9 +12,8 @@ import (
 // Errors to check with errors.Is, ErrNotFound and ErrRateLimited are the same values as
 // libmangal's.
 var (
-	ErrNotFound     = netutil.ErrNotFound
-	ErrNotSupported = errors.New("not supported")
-	ErrRateLimited  = netutil.ErrRateLimited
+	ErrNotFound    = netutil.ErrNotFound
+	ErrRateLimited = netutil.ErrRateLimited
 	// ErrSiteDown: the website didn't answer (connection error, 5xx, a challenge that couldn't be
 	// solved), another mirror may.
 	ErrSiteDown = errors.New("site down")

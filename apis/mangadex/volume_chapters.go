@@ -40,13 +40,6 @@ func (d *dex) VolumeChapters(ctx context.Context, store mango.Store, volume mang
 	}
 
 	volumeNumber := volume.Label
-	// volumes cached before Label existed
-	if volumeNumber == "" {
-		volumeNumber = volume.String()
-		if volume.None {
-			volumeNumber = "none"
-		}
-	}
 
 	params := url.Values{}
 	params.Set("manga", volume.Manga_.ID)

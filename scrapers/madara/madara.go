@@ -72,8 +72,6 @@ type Options struct {
 	BaseURL string
 	// ScanlationGroup: Optional, the chapters' group (e.g. the site's name).
 	ScanlationGroup string
-	// Deprecated: IDCode is ignored: the code is the provider's (mango.SiteCode of ID).
-	IDCode string
 
 	// MangaSubString: The path of the mangas, "manga" by default (/manga/<slug>/).
 	MangaSubString string

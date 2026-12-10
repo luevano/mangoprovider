@@ -213,16 +213,6 @@ func (p *Provider) MangaIDsByTitle(ctx context.Context, title string) ([]string,
 	return ids, nil
 }
 
-// SearchByID: The result of a MangaByID as a search result, for "mid:" queries.
-//
-// Deprecated: SearchMangas no longer reads "mid:" queries, call MangaByID.
-func SearchByID(manga mangadata.Manga, found bool, err error) ([]mangadata.Manga, error) {
-	if err != nil || !found {
-		return nil, err
-	}
-	return []mangadata.Manga{manga}, nil
-}
-
 func (p *Provider) MangaVolumes(
 	ctx context.Context,
 	manga mangadata.Manga,

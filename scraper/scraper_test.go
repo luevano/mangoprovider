@@ -189,15 +189,15 @@ func TestUnsupportedErrors(t *testing.T) {
 	s, _ := newTestScraper(t, http.StatusOK, "", nil)
 	ctx := context.Background()
 	_, _, err := s.MangaByID(ctx, mango.Store{}, "1")
-	if !errors.Is(err, libmangal.ErrMangaByIDUnsupported) || !errors.Is(err, mango.ErrNotSupported) {
+	if !errors.Is(err, libmangal.ErrMangaByIDUnsupported) {
 		t.Errorf("MangaByID: %v", err)
 	}
 	_, _, err = s.ChapterMangaID(ctx, mango.Store{}, "https://x/c/1")
-	if !errors.Is(err, libmangal.ErrChapterMangaIDUnsupported) || !errors.Is(err, mango.ErrNotSupported) {
+	if !errors.Is(err, libmangal.ErrChapterMangaIDUnsupported) {
 		t.Errorf("ChapterMangaID: %v", err)
 	}
 	_, err = s.MangaChapterURLs(ctx, mango.Store{}, "1")
-	if !errors.Is(err, libmangal.ErrMangaChapterURLsUnsupported) || !errors.Is(err, mango.ErrNotSupported) {
+	if !errors.Is(err, libmangal.ErrMangaChapterURLsUnsupported) {
 		t.Errorf("MangaChapterURLs: %v", err)
 	}
 }

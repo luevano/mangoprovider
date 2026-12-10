@@ -127,7 +127,7 @@ func TestVolumeChapters(t *testing.T) {
 	pages["/series/4"] = `{"chapters":[{"chapter":"2.00","title":"Two","token":"c"},{"chapter":"","title":"Extra","token":"x"},{"chapter":"1.00","title":"One","token":"b","release_date":1611705600}]}`
 	defer delete(pages, "/series/4")
 	f := newTest(t)
-	volume := mango.Volume{Number: 1, None: true, Manga_: &mango.Manga{ID: "4"}}
+	volume := mango.Volume{Number: 1, Manga_: &mango.Manga{ID: "4"}}
 	chapters, err := f.VolumeChapters(context.Background(), mango.Store{}, volume)
 	if err != nil {
 		t.Fatal(err)

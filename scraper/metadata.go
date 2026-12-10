@@ -16,8 +16,6 @@ import (
 // a request each): it's read where the page is fetched anyway, MangaByID and MangaVolumes, and
 // cached, so later searches show it too.
 type MetadataExtractor struct {
-	// Deprecated: IDCode is ignored: the code is the provider's (mango.SiteCode of the provider id, Configuration.Name).
-	IDCode string
 	// Extract: Fills meta from the manga's page: alternate titles, start date, status,
 	// authors, artists, genres, tags, summary, cover, ... The scraper fills in the title (the
 	// manga's if none), the url and the manga id; the provider the rest (cover, code).

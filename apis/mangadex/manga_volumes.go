@@ -67,7 +67,6 @@ func (d *dex) MangaVolumes(ctx context.Context, store mango.Store, manga mango.M
 		volumes = append(volumes, &mango.Volume{
 			Number: float32(int(latestNumber) + 1 + i),
 			Label:  label,
-			None:   label == "none",
 			Manga_: &manga,
 		})
 	}
