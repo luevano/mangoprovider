@@ -44,6 +44,10 @@ func (m *Manga) Metadata() metadata.Metadata {
 	return *m.Metadata_
 }
 
-func (m *Manga) SetMetadata(metadata metadata.Metadata) {
-	*m.Metadata_ = metadata
+// SetMetadata: Sets the manga's metadata, shared with its other copies (e.g. the search result).
+func (m *Manga) SetMetadata(meta metadata.Metadata) {
+	if m.Metadata_ == nil {
+		m.Metadata_ = new(metadata.Metadata)
+	}
+	*m.Metadata_ = meta
 }

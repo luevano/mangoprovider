@@ -42,7 +42,7 @@ func (s *Scraper) MangaVolumes(ctx context.Context, store mango.Store, manga man
 		manga.URL = p.url.String()
 		if s.config.MetadataExtractor != nil && needsMetadata(&manga) {
 			meta := s.extractMetadata(p, &manga)
-			setMetadata(&manga, meta)
+			manga.SetMetadata(meta)
 			if err := s.cacheMetadata(store, &manga, meta); err != nil {
 				return err
 			}

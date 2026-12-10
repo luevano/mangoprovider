@@ -43,14 +43,6 @@ func needsMetadata(manga *mango.Manga) bool {
 	return ok && meta.Title() == ""
 }
 
-// setMetadata: Sets the manga's metadata, shared with its other copies (the search result).
-func setMetadata(manga *mango.Manga, meta *mangadata.Metadata) {
-	if manga.Metadata_ == nil {
-		manga.Metadata_ = new(metadata.Metadata)
-	}
-	*manga.Metadata_ = meta
-}
-
 // ownMetadata: The manga's metadata if it's the one this scraper extracted.
 func (s *Scraper) ownMetadata(manga *mango.Manga) (*mangadata.Metadata, bool) {
 	if s.config.MetadataExtractor == nil || manga.Metadata_ == nil {
@@ -103,7 +95,7 @@ func (s *Scraper) cachedMetadata(store mango.Store, manga *mango.Manga) bool {
 	if !ok || meta.Title() == "" {
 		return false
 	}
-	setMetadata(manga, meta)
+	manga.SetMetadata(meta)
 	return true
 }
 

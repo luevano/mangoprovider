@@ -313,7 +313,7 @@ func (s *Scraper) parseManga(p *page, id string) *mango.Manga {
 		Metadata_: &meta,
 	}
 	if s.config.MetadataExtractor != nil {
-		setMetadata(manga, s.extractMetadata(p, manga))
+		manga.SetMetadata(s.extractMetadata(p, manga))
 	}
 	return manga
 }
