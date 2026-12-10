@@ -13,7 +13,7 @@ import (
 type Configuration struct {
 	// Name: The provider's id, e.g. "mango-mangapill" (its metadata's code is mango.SiteCode of it).
 	Name string
-	// Delay: Delay between requests.
+	// Deprecated: Delay is ignored, RateLimit throttles the requests.
 	Delay time.Duration
 	// Parallelism: Parallelism of the scraper.
 	Parallelism uint8

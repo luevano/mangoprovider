@@ -35,7 +35,6 @@ var Info = libmangal.ProviderInfo{
 func Config(log *mango.Logger) *scraper.Configuration {
 	return &scraper.Configuration{
 		Name:            Info.ID,
-		Delay:           50 * time.Millisecond,
 		ReverseChapters: true,
 		// keiyoushi's rateLimit(1, 2.seconds) on the site's host (src/en/weebcentral/.../WeebCentral.kt),
 		// images are on other hosts

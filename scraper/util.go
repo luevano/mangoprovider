@@ -5,11 +5,9 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"math/rand/v2"
 	"net/http"
 	"net/url"
 	"strings"
-	"time"
 
 	"github.com/PuerkitoBio/goquery"
 	mango "github.com/luevano/mangoprovider"
@@ -58,9 +56,6 @@ func (s *Scraper) scrapeRequest(ctx context.Context, r Request, referer string, 
 		defer func() { <-s.slots }()
 	case <-ctx.Done():
 		return ctx.Err()
-	}
-	if err := s.delay(ctx); err != nil {
-		return err
 	}
 
 	rawURL, method := r.URL, http.MethodGet
@@ -115,21 +110,6 @@ func (s *Scraper) scrapeRequest(ctx context.Context, r Request, referer string, 
 		}
 	}()
 	return parse(p)
-}
-
-// delay: Waits a random time up to the configured Delay.
-func (s *Scraper) delay(ctx context.Context) error {
-	if s.config.Delay <= 0 {
-		return nil
-	}
-	timer := time.NewTimer(rand.N(s.config.Delay))
-	defer timer.Stop()
-	select {
-	case <-timer.C:
-		return nil
-	case <-ctx.Done():
-		return ctx.Err()
-	}
 }
 
 // parseHTML: The html in body, decoded to UTF-8 if the page declares another charset (in the

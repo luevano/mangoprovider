@@ -6,7 +6,6 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/PuerkitoBio/goquery"
 	"github.com/luevano/libmangal"
@@ -29,7 +28,6 @@ func Config(_ *mango.Logger) *scraper.Configuration {
 	return &scraper.Configuration{
 		Name: Info.ID,
 		// no rateLimit in keiyoushi (src/en/mangapill), the scraper's default ~4/s
-		Delay:           50 * time.Millisecond,
 		ReverseChapters: true,
 		BaseURL:         Info.Website,
 		GenerateSearchURL: func(baseUrl string, query string) (string, error) {
