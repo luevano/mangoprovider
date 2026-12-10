@@ -9,14 +9,14 @@ import (
 	"github.com/luevano/mangoplus/creators"
 )
 
-// Errors to check with errors.Is, ErrNotFound and ErrRateLimited are the same values as
-// libmangal's.
+// Errors to check with errors.Is, ErrNotFound, ErrRateLimited and ErrSiteDown are the same
+// values as libmangal's.
 var (
 	ErrNotFound    = netutil.ErrNotFound
 	ErrRateLimited = netutil.ErrRateLimited
 	// ErrSiteDown: the website didn't answer (connection error, 5xx, a challenge that couldn't be
 	// solved), another mirror may.
-	ErrSiteDown = errors.New("site down")
+	ErrSiteDown = netutil.ErrSiteDown
 	// ErrBadResponse: the site answered without the data (e.g. a 200 without the manga), a
 	// hiccup that passes: Provider tries again a few times.
 	ErrBadResponse = errors.New("bad response")
