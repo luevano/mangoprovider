@@ -101,7 +101,7 @@ func loader(info libmangal.ProviderInfo, options mango.Options) libmangal.Provid
 			return mango.Functions{
 				SearchMangas:   m.SearchMangas,
 				MangaByID:      m.MangaByID,
-				MangaVolumes:   m.MangaVolumes,
+				MangaVolumes:   mango.SingleVolume,
 				VolumeChapters: m.VolumeChapters,
 				ChapterPages:   m.ChapterPages,
 				GetPageImage:   m.GetPageImage,

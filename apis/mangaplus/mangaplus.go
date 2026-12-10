@@ -82,7 +82,7 @@ func Loader(options mango.Options) libmangal.ProviderLoader {
 				ChapterMangaID:   p.ChapterMangaID,
 				MangaChapterURLs: p.MangaChapterURLs,
 				MangaIDsByTitle:  p.MangaIDsByTitle,
-				MangaVolumes:     p.MangaVolumes,
+				MangaVolumes:     mango.SingleVolume,
 				VolumeChapters:   p.VolumeChapters,
 				ChapterPages:     p.ChapterPages,
 				GetPageImage:     p.GetPageImage,

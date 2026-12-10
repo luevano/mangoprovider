@@ -1,6 +1,8 @@
 package mangoprovider
 
 import (
+	"context"
+
 	"encoding/json"
 
 	"github.com/luevano/libmangal/mangadata"
@@ -33,4 +35,9 @@ func (v *Volume) Manga() mangadata.Manga {
 
 func (v *Volume) MarshalJSON() ([]byte, error) {
 	return json.Marshal(v.Info())
+}
+
+// SingleVolume: A Functions.MangaVolumes for sites without volumes: every manga is one volume 1.
+func SingleVolume(_ context.Context, _ Store, manga Manga) ([]mangadata.Volume, error) {
+	return []mangadata.Volume{&Volume{Number: 1, None: true, Manga_: &manga}}, nil
 }

@@ -50,7 +50,7 @@ func Loader(options mango.Options) libmangal.ProviderLoader {
 
 			return mango.Functions{
 				SearchMangas:   c.SearchMangas,
-				MangaVolumes:   c.MangaVolumes,
+				MangaVolumes:   mango.SingleVolume,
 				VolumeChapters: c.VolumeChapters,
 				ChapterPages:   c.ChapterPages,
 			}, nil

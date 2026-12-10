@@ -83,14 +83,6 @@ func TestSearchEmpty(t *testing.T) {
 	}
 }
 
-func TestVolumes(t *testing.T) {
-	c := newTest(t, api(t, nil))
-	volumes, err := c.MangaVolumes(context.Background(), mango.Store{}, mango.Manga{ID: "fm1"})
-	if err != nil || len(volumes) != 1 || !volumes[0].(*mango.Volume).None {
-		t.Errorf("wanted the \"no volumes\" volume, got %v, %v", volumes, err)
-	}
-}
-
 func TestChapters(t *testing.T) {
 	c := newTest(t, api(t, map[string]string{
 		"/api/mpc/titles/fm1/episodes/?page=1": `{"result":"OK","mpcEpisodesDto":{"episodeList":[{"episodeId":"ep1","episodeTitle":"Start","numbering":1,"firstPublishDate":1681000000000},{"episodeId":"ep2","episodeTitle":"Next","numbering":2}],"pagination":{"page":1,"maxPage":1}}}`,
