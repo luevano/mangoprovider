@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/PuerkitoBio/goquery"
+	"github.com/luevano/libmangal"
 	"github.com/luevano/libmangal/mangadata"
 	"github.com/luevano/libmangal/metadata"
 	mango "github.com/luevano/mangoprovider"
@@ -151,10 +152,10 @@ func (s *Scraper) search(ctx context.Context, first Request, pageN func(n int) (
 func (s *Scraper) MangaByID(ctx context.Context, store mango.Store, id string) (mangadata.Manga, bool, error) {
 	id = strings.Trim(id, "/")
 	if s.config.GenerateSearchByIDURL == nil {
-		return nil, false, fmt.Errorf("search by id: %w (no GenerateSearchByIDURL)", mango.ErrNotSupported)
+		return nil, false, fmt.Errorf("search by id: %w: %w (no GenerateSearchByIDURL)", libmangal.ErrMangaByIDUnsupported, mango.ErrNotSupported)
 	}
 	if s.config.MangaByIDExtractor == nil {
-		return nil, false, fmt.Errorf("search by id: %w (no MangaByIDExtractor)", mango.ErrNotSupported)
+		return nil, false, fmt.Errorf("search by id: %w: %w (no MangaByIDExtractor)", libmangal.ErrMangaByIDUnsupported, mango.ErrNotSupported)
 	}
 	mangaURL, err := s.config.GenerateSearchByIDURL(s.config.BaseURL, mango.EscapePath(id))
 	if err != nil {
@@ -202,7 +203,7 @@ func (s *Scraper) MangaByID(ctx context.Context, store mango.Store, id string) (
 // chapters too if the page lists them (see MangaChapterURLs).
 func (s *Scraper) ChapterMangaID(ctx context.Context, store mango.Store, chapterURL string) (string, bool, error) {
 	if s.config.ChapterManga == nil {
-		return "", false, fmt.Errorf("chapter manga id: %w (no ChapterManga)", mango.ErrNotSupported)
+		return "", false, fmt.Errorf("chapter manga id: %w: %w (no ChapterManga)", libmangal.ErrChapterMangaIDUnsupported, mango.ErrNotSupported)
 	}
 	mangaURL := s.config.ChapterManga.URL(s.config.BaseURL, chapterURL)
 	if mangaURL == "" {
@@ -255,7 +256,7 @@ func (s *Scraper) ChapterMangaID(ctx context.Context, store mango.Store, chapter
 func (s *Scraper) MangaChapterURLs(ctx context.Context, store mango.Store, id string) ([]string, error) {
 	id = strings.Trim(id, "/")
 	if !s.MangaChapterURLsSupported() {
-		return nil, fmt.Errorf("manga chapter urls: %w (no GenerateSearchByIDURL)", mango.ErrNotSupported)
+		return nil, fmt.Errorf("manga chapter urls: %w: %w (no GenerateSearchByIDURL)", libmangal.ErrMangaChapterURLsUnsupported, mango.ErrNotSupported)
 	}
 	mangaURL, err := s.config.GenerateSearchByIDURL(s.config.BaseURL, mango.EscapePath(id))
 	if err != nil {

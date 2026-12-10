@@ -18,6 +18,7 @@ import (
 
 	"github.com/PuerkitoBio/goquery"
 	"github.com/go-rod/rod/lib/launcher"
+	"github.com/luevano/libmangal"
 	"github.com/luevano/libmangal/mangadata"
 	"github.com/luevano/libmangal/metadata"
 	mango "github.com/luevano/mangoprovider"
@@ -181,6 +182,23 @@ func TestMangaByID(t *testing.T) {
 	}
 	if _, found, err := s.MangaByID(ctx, mango.Store{}, "2/changed"); err == nil || found {
 		t.Errorf("page without the manga: %v, %v, want an error", found, err)
+	}
+}
+
+func TestUnsupportedErrors(t *testing.T) {
+	s, _ := newTestScraper(t, http.StatusOK, "", nil)
+	ctx := context.Background()
+	_, _, err := s.MangaByID(ctx, mango.Store{}, "1")
+	if !errors.Is(err, libmangal.ErrMangaByIDUnsupported) || !errors.Is(err, mango.ErrNotSupported) {
+		t.Errorf("MangaByID: %v", err)
+	}
+	_, _, err = s.ChapterMangaID(ctx, mango.Store{}, "https://x/c/1")
+	if !errors.Is(err, libmangal.ErrChapterMangaIDUnsupported) || !errors.Is(err, mango.ErrNotSupported) {
+		t.Errorf("ChapterMangaID: %v", err)
+	}
+	_, err = s.MangaChapterURLs(ctx, mango.Store{}, "1")
+	if !errors.Is(err, libmangal.ErrMangaChapterURLsUnsupported) || !errors.Is(err, mango.ErrNotSupported) {
+		t.Errorf("MangaChapterURLs: %v", err)
 	}
 }
 
