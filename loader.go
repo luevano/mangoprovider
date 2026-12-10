@@ -6,7 +6,6 @@ import (
 	"fmt"
 
 	"github.com/luevano/libmangal"
-	"github.com/philippgille/gokv"
 )
 
 var _ libmangal.ProviderLoader = (*Loader)(nil)
@@ -34,9 +33,7 @@ func (l *Loader) Info() libmangal.ProviderInfo {
 
 func (l *Loader) Load(ctx context.Context) (libmangal.Provider, error) {
 	log := NewProviderLogger(l.ProviderInfo)
-	store, err := openStore(func(bucketName string) (gokv.Store, error) {
-		return l.Options.CacheStore(l.ProviderInfo.ID, bucketName)
-	}, log)
+	store, err := openStore(l.Options.CacheStore, l.ProviderInfo.ID, log)
 	if debug := l.Options.Debug; debug != nil {
 		id := l.ProviderInfo.ID
 		store.debug = func(format string, a ...any) { debug(id+": "+format, a...) }

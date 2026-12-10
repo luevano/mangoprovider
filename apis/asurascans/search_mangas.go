@@ -33,7 +33,7 @@ type series struct {
 // SearchMangas uses the site's search.
 func (a *asura) SearchMangas(ctx context.Context, store mango.Store, query string) ([]mangadata.Manga, error) {
 	var mangas []mangadata.Manga
-	if found, err := store.GetMangas(query, query, &mangas); err != nil || found {
+	if found, err := store.GetMangas(query, &mangas); err != nil || found {
 		return mangas, err
 	}
 	mangas, err := a.search(ctx, query)

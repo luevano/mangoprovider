@@ -10,7 +10,6 @@ import (
 	"strings"
 
 	"github.com/lithammer/fuzzysearch/fuzzy"
-	"github.com/luevano/libmangal/mangadata"
 	"github.com/luevano/mangoplus"
 	mango "github.com/luevano/mangoprovider"
 )
@@ -74,8 +73,8 @@ func (p *plus) MangaIDsByTitle(ctx context.Context, store mango.Store, title str
 	if p.free.WebAPI() {
 		cacheID += "-web"
 	}
-	var titles []mangadata.Manga
-	found, err := store.GetMangas(cacheID, cacheID, &titles)
+	var titles []titleName
+	found, err := store.Get(cacheID, &titles)
 	if err != nil {
 		return nil, err
 	}
@@ -85,9 +84,9 @@ func (p *plus) MangaIDsByTitle(ctx context.Context, store mango.Store, title str
 			return nil, err
 		}
 		for _, t := range all {
-			titles = append(titles, &mango.Manga{ID: strconv.Itoa(int(t.TitleId)), Title: t.Name})
+			titles = append(titles, titleName{ID: strconv.Itoa(int(t.TitleId)), Title: t.Name})
 		}
-		if err := store.SetMangas(cacheID, titles); err != nil {
+		if err := store.Set(cacheID, titles); err != nil {
 			return nil, err
 		}
 	}
@@ -97,8 +96,7 @@ func (p *plus) MangaIDsByTitle(ctx context.Context, store mango.Store, title str
 		rank int
 	}
 	var matches []match
-	for _, t := range titles {
-		info := t.Info()
+	for _, info := range titles {
 		switch {
 		case strings.EqualFold(strings.TrimSpace(info.Title), strings.TrimSpace(title)):
 			matches = append(matches, match{info.ID, -1})
@@ -114,6 +112,11 @@ func (p *plus) MangaIDsByTitle(ctx context.Context, store mango.Store, title str
 		ids = append(ids, m.id)
 	}
 	return ids, nil
+}
+
+// titleName: A title of the list of every title, as cached.
+type titleName struct {
+	ID, Title string
 }
 
 // viewerChapterID: The chapter id of a mangaplus.shueisha.co.jp/viewer/<id> URL.

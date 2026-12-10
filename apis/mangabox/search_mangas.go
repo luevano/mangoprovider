@@ -17,7 +17,7 @@ import (
 // SearchMangas uses the site's search (first page, 20 results: it goes through FlareSolverr).
 func (m *mangabox) SearchMangas(ctx context.Context, store mango.Store, query string) ([]mangadata.Manga, error) {
 	var mangas []mangadata.Manga
-	if found, err := store.GetMangas(query, query, &mangas); err != nil || found {
+	if found, err := store.GetMangas(query, &mangas); err != nil || found {
 		return mangas, err
 	}
 	mangas, err := m.search(ctx, store, query)

@@ -120,8 +120,8 @@ type Options struct {
 	// UserAgent to use for all HTTP requests.
 	UserAgent string
 
-	// CacheStore returns a gokv.Store implementation for use as a cache storage.
-	CacheStore func(dbName, bucketName string) (gokv.Store, error)
+	// CacheStore opens the provider's cache stores, one per libmangal.CacheKind it keeps.
+	CacheStore libmangal.CacheStoreFunc
 
 	// Parallelism: How many html requests the scrapers make at once, at most 4.
 	Parallelism uint8

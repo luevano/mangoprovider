@@ -28,11 +28,6 @@ type MetadataExtractor struct {
 	StartFromChapters bool
 }
 
-// metadataKey: The cache key of a manga's metadata.
-func metadataKey(manga *mango.Manga) string {
-	return "meta:" + manga.ID
-}
-
 // needsMetadata: The manga has no metadata yet, or only an empty one (search results); one set
 // by the caller (e.g. AniList's) is left as is.
 func needsMetadata(manga *mango.Manga) bool {
@@ -84,13 +79,12 @@ func (s *Scraper) cachedMetadata(store mango.Store, manga *mango.Manga) bool {
 	if s.config.MetadataExtractor == nil || !needsMetadata(manga) {
 		return true
 	}
-	var cached []mangadata.Manga
-	key := metadataKey(manga)
-	found, err := store.GetMangas(key, key, &cached)
-	if err != nil || !found || len(cached) != 1 {
+	var cached metadata.Metadata
+	found, err := store.GetMetadata(mangaKey(manga), &cached)
+	if err != nil || !found {
 		return false
 	}
-	meta, ok := cached[0].Metadata().(*mangadata.Metadata)
+	meta, ok := cached.(*mangadata.Metadata)
 	if !ok || meta.Title() == "" {
 		return false
 	}
@@ -98,12 +92,9 @@ func (s *Scraper) cachedMetadata(store mango.Store, manga *mango.Manga) bool {
 	return true
 }
 
-// cacheMetadata: Caches the manga's metadata (with the manga, the store keeps mangas).
+// cacheMetadata: Caches the manga's metadata.
 func (s *Scraper) cacheMetadata(store mango.Store, manga *mango.Manga, meta *mangadata.Metadata) error {
-	var m metadata.Metadata = meta
-	cached := *manga
-	cached.Metadata_ = &m
-	return store.SetMangas(metadataKey(manga), []mangadata.Manga{&cached})
+	return store.SetMetadata(mangaKey(manga), meta)
 }
 
 // startFromChapters: Without a start date, the oldest of the chapters' dates, see

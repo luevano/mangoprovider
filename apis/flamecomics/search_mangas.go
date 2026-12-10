@@ -30,7 +30,7 @@ type series struct {
 // SearchMangas filters the whole catalog (/browse lists every series).
 func (f *flame) SearchMangas(ctx context.Context, store mango.Store, query string) ([]mangadata.Manga, error) {
 	var mangas []mangadata.Manga
-	if found, err := store.GetMangas(query, query, &mangas); err != nil || found {
+	if found, err := store.GetMangas(query, &mangas); err != nil || found {
 		return mangas, err
 	}
 	var props struct {

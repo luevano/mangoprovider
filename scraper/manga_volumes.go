@@ -2,7 +2,6 @@ package scraper
 
 import (
 	"context"
-	"fmt"
 	"sort"
 
 	"github.com/PuerkitoBio/goquery"
@@ -14,11 +13,8 @@ import (
 func (s *Scraper) MangaVolumes(ctx context.Context, store mango.Store, manga mango.Manga) ([]mangadata.Volume, error) {
 	var volumes []mangadata.Volume
 
-	// need an identifiable string for the cache
-	cacheID := fmt.Sprintf("%s-volumes", manga.URL)
-
 	// the metadata comes with the manga's page, read again if it isn't cached
-	found, err := store.GetVolumes(cacheID, manga, &volumes)
+	found, err := store.GetVolumes(mangaKey(&manga), manga, &volumes)
 	if err != nil {
 		return nil, err
 	}
@@ -80,7 +76,7 @@ func (s *Scraper) MangaVolumes(ctx context.Context, store mango.Store, manga man
 	if len(volumes) == 0 {
 		return volumes, nil
 	}
-	err = store.SetVolumes(cacheID, volumes)
+	err = store.SetVolumes(mangaKey(&manga), volumes)
 	if err != nil {
 		return nil, err
 	}

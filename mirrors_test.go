@@ -7,13 +7,11 @@ import (
 	"testing"
 
 	"github.com/luevano/libmangal"
-	"github.com/philippgille/gokv"
 )
 
 func TestMirrors(t *testing.T) {
 	info := libmangal.ProviderInfo{ID: "mango-test", Website: "https://a/", Mirrors: []string{"https://b/", "https://c/"}}
-	open := DefaultOptions().CacheStore
-	store, err := openStore(func(bucket string) (gokv.Store, error) { return open("mango-test", bucket) }, nil)
+	store, err := openStore(DefaultOptions().CacheStore, "mango-test", nil)
 	if err != nil {
 		t.Fatal(err)
 	}

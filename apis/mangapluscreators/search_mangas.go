@@ -12,7 +12,7 @@ func (c *mpc) SearchMangas(ctx context.Context, store mango.Store, query string)
 	var mangas []mangadata.Manga
 
 	cacheID := fmt.Sprintf("%s-%s", query, c.filter.Language)
-	found, err := store.GetMangas(cacheID, query, &mangas)
+	found, err := store.GetMangas(cacheID, &mangas)
 	if err != nil {
 		return nil, err
 	}

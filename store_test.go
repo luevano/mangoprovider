@@ -2,12 +2,14 @@ package mangoprovider
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"testing"
 
 	"github.com/luevano/libmangal"
 	"github.com/luevano/libmangal/mangadata"
+	"github.com/luevano/libmangal/metadata"
 	"github.com/philippgille/gokv"
 	"github.com/philippgille/gokv/syncmap"
 )
@@ -31,18 +33,18 @@ func TestZeroStore(t *testing.T) {
 	}
 }
 
-// the buckets can't collide with another owner's, e.g. a lua provider with the id "mangas"
+// one bucket per libmangal.CacheKind, of the provider
 func TestBucketNames(t *testing.T) {
 	var opened []string
-	s, err := openStore(func(bucketName string) (gokv.Store, error) {
-		opened = append(opened, bucketName)
+	s, err := openStore(func(owner, bucket string) (gokv.Store, error) {
+		opened = append(opened, owner+"/"+bucket)
 		return syncmap.NewStore(syncmap.DefaultOptions), nil
-	}, nil)
+	}, "mango-test", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer s.Close()
-	want := []string{"mango-mangas", "mango-volumes", "mango-chapters", "mango-mirrors"}
+	want := []string{"mango-test/searches", "mango-test/mangas", "mango-test/metadata", "mango-test/volumes", "mango-test/chapters", "mango-test/chapter-manga", "mango-test/mirrors", "mango-test/other"}
 	if !slices.Equal(opened, want) {
 		t.Errorf("opened %v, want %v", opened, want)
 	}
@@ -65,13 +67,13 @@ func TestStoreDebug(t *testing.T) {
 	defer p.Close()
 	store := p.(*Provider).store
 	var mangas []mangadata.Manga
-	if found, _ := store.GetMangas("q", "q", &mangas); found || len(lines) != 0 {
+	if found, _ := store.GetMangas("q", &mangas); found || len(lines) != 0 {
 		t.Fatalf("miss: %t, %v", found, lines)
 	}
 	if err := store.SetMangas("q", []mangadata.Manga{&Manga{ID: "a"}}); err != nil {
 		t.Fatal(err)
 	}
-	if found, _ := store.GetMangas("q", "q", &mangas); !found || !slices.Equal(lines, []string{"mango-test: mangas q cached"}) {
+	if found, _ := store.GetMangas("q", &mangas); !found || !slices.Equal(lines, []string{"mango-test: searches q cached"}) {
 		t.Errorf("hit: %t, %v", found, lines)
 	}
 }
@@ -82,7 +84,7 @@ func TestStoreFresh(t *testing.T) {
 	p := &Provider{store: NewMemoryStore(), log: &Logger{}}
 	p.F.SearchMangas = func(_ context.Context, store Store, query string) ([]mangadata.Manga, error) {
 		var mangas []mangadata.Manga
-		if found, err := store.GetMangas(query, query, &mangas); err != nil || found {
+		if found, err := store.GetMangas(query, &mangas); err != nil || found {
 			return mangas, err
 		}
 		asked++
@@ -109,5 +111,28 @@ func TestStoreFresh(t *testing.T) {
 	}
 	if id := search(ctx); id != "2" || asked != 2 {
 		t.Errorf("replaced: %s, asked %d", id, asked)
+	}
+}
+
+// a manga, metadata and a chapter's manga id come back as they were stored
+func TestStoreKinds(t *testing.T) {
+	s := NewMemoryStore()
+	var meta metadata.Metadata = &mangadata.Metadata{EnglishTitle: "A"}
+	if err := errors.Join(s.SetManga("a", &Manga{ID: "a", Metadata_: &meta}), s.SetMetadata("a", meta), s.SetChapterManga("u", "a")); err != nil {
+		t.Fatal(err)
+	}
+	var manga mangadata.Manga
+	var gotMeta metadata.Metadata
+	if found, err := s.GetManga("a", &manga); !found || err != nil || manga.Info().ID != "a" || manga.Metadata().Title() != "A" {
+		t.Errorf("manga: %v, %v, %v", manga, found, err)
+	}
+	if found, err := s.GetMetadata("a", &gotMeta); !found || err != nil || gotMeta.Title() != "A" {
+		t.Errorf("metadata: %v, %v, %v", gotMeta, found, err)
+	}
+	if id, found, err := s.GetChapterManga("u"); !found || err != nil || id != "a" {
+		t.Errorf("chapter manga: %q, %v, %v", id, found, err)
+	}
+	if _, found, _ := s.forContext(libmangal.Fresh(context.Background())).GetChapterManga("u"); found {
+		t.Error("found under Fresh")
 	}
 }

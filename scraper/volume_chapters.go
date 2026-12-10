@@ -2,7 +2,6 @@ package scraper
 
 import (
 	"context"
-	"fmt"
 	"slices"
 	"sort"
 	"strings"
@@ -17,7 +16,7 @@ import (
 func (s *Scraper) VolumeChapters(ctx context.Context, store mango.Store, volume mango.Volume) ([]mangadata.Chapter, error) {
 	var chapters []mangadata.Chapter
 
-	found, err := store.GetChapters(chaptersKey(volume.Manga_), volume, &chapters)
+	found, err := store.GetChapters(mangaKey(volume.Manga_), volume, &chapters)
 	if err != nil {
 		return nil, err
 	}
@@ -45,9 +44,10 @@ func (s *Scraper) VolumeChapters(ctx context.Context, store mango.Store, volume 
 	return chapters, nil
 }
 
-// chaptersKey: The cache key of the manga's chapters (needs an identifiable string).
-func chaptersKey(manga *mango.Manga) string {
-	return fmt.Sprintf("%s-chapters", manga.URL)
+// mangaKey: The cache key of the manga's volumes, chapters and metadata: its id, the same
+// whichever url it was got from.
+func mangaKey(manga *mango.Manga) string {
+	return strings.Trim(manga.ID, "/")
 }
 
 // setChapters: Puts the chapters, as parsed from the page, in order and caches them.
@@ -66,7 +66,7 @@ func (s *Scraper) setChapters(store mango.Store, manga *mango.Manga, chapters []
 	if len(chapters) == 0 {
 		return nil
 	}
-	return store.SetChapters(chaptersKey(manga), chapters)
+	return store.SetChapters(mangaKey(manga), chapters)
 }
 
 // chaptersOnMangaPage: The chapters are listed on the manga page.

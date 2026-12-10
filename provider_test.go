@@ -90,7 +90,7 @@ func TestDefaultCacheHits(t *testing.T) {
 			return Functions{
 				SearchMangas: func(_ context.Context, store Store, query string) ([]mangadata.Manga, error) {
 					var mangas []mangadata.Manga
-					if found, err := store.GetMangas(query, query, &mangas); err != nil || found {
+					if found, err := store.GetMangas(query, &mangas); err != nil || found {
 						return mangas, err
 					}
 					searches++

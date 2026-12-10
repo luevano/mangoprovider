@@ -18,7 +18,7 @@ func (d *dex) SearchMangas(ctx context.Context, store mango.Store, query string)
 	params := d.getSearchMangasParams(query, limit)
 	cacheID := fmt.Sprintf("%s-%s", params.Encode(), d.filter.String())
 
-	found, err := store.GetMangas(cacheID, query, &mangas)
+	found, err := store.GetMangas(cacheID, &mangas)
 	if err != nil {
 		return nil, err
 	}
@@ -40,12 +40,11 @@ func (d *dex) SearchMangas(ctx context.Context, store mango.Store, query string)
 
 // MangaByID gets the manga by its uuid.
 func (d *dex) MangaByID(ctx context.Context, store mango.Store, id string) (mangadata.Manga, bool, error) {
-	cacheID := "mid:" + id
-	var mangas []mangadata.Manga
-	if found, err := store.GetMangas(cacheID, cacheID, &mangas); err != nil {
-		return nil, false, err
-	} else if found && len(mangas) == 1 {
-		return mangas[0], true, nil
+	// the title is in the user's language
+	cacheID := id + "-" + d.filter.Language
+	var cached mangadata.Manga
+	if found, err := store.GetManga(cacheID, &cached); err != nil || found {
+		return cached, found, err
 	}
 
 	params := url.Values{}
@@ -63,7 +62,7 @@ func (d *dex) MangaByID(ctx context.Context, store mango.Store, id string) (mang
 		return nil, false, fmt.Errorf("GET manga %q: no manga in the response: %w", id, mango.ErrBadResponse)
 	}
 	m := d.toManga(manga)
-	return m, true, store.SetMangas(cacheID, []mangadata.Manga{m})
+	return m, true, store.SetManga(cacheID, m)
 }
 
 // searchPages caps the search (100 results each, the most followed first), a short query

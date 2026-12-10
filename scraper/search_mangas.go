@@ -21,7 +21,7 @@ func (s *Scraper) SearchMangas(ctx context.Context, store mango.Store, query str
 	if err != nil {
 		return nil, err
 	}
-	found, err := store.GetMangas(first.key(), query, &mangas)
+	found, err := store.GetMangas(first.key(), &mangas)
 	if err != nil {
 		return nil, err
 	}
@@ -162,12 +162,9 @@ func (s *Scraper) MangaByID(ctx context.Context, store mango.Store, id string) (
 		return nil, false, err
 	}
 
-	cacheID := "mid:" + id
-	var mangas []mangadata.Manga
-	if found, err := store.GetMangas(cacheID, cacheID, &mangas); err != nil {
-		return nil, false, err
-	} else if found && len(mangas) == 1 {
-		return mangas[0], true, nil
+	var cached mangadata.Manga
+	if found, err := store.GetManga(id, &cached); err != nil || found {
+		return cached, found, err
 	}
 
 	var manga *mango.Manga
@@ -195,7 +192,7 @@ func (s *Scraper) MangaByID(ctx context.Context, store mango.Store, id string) (
 			return nil, false, err
 		}
 	}
-	return manga, true, store.SetMangas(cacheID, []mangadata.Manga{manga})
+	return manga, true, store.SetManga(id, manga)
 }
 
 // ChapterMangaID loads the chapter's manga page (ChapterManga), found false if the site
@@ -213,12 +210,8 @@ func (s *Scraper) ChapterMangaID(ctx context.Context, store mango.Store, chapter
 	if _, gone := s.gone.Load(mangaURL); gone {
 		return "", false, nil
 	}
-	cacheID := "chapter-manga:" + mangaURL
-	var cached []mangadata.Manga
-	if found, err := store.GetMangas(cacheID, cacheID, &cached); err != nil {
-		return "", false, err
-	} else if found && len(cached) == 1 && cached[0].Info().ID != "" {
-		return cached[0].Info().ID, true, nil
+	if id, found, err := store.GetChapterManga(mangaURL); err != nil || found {
+		return id, found, err
 	}
 
 	var manga *mango.Manga
@@ -247,7 +240,7 @@ func (s *Scraper) ChapterMangaID(ctx context.Context, store mango.Store, chapter
 			return "", false, err
 		}
 	}
-	return manga.ID, true, store.SetMangas(cacheID, []mangadata.Manga{manga})
+	return manga.ID, true, store.SetChapterManga(mangaURL, manga.ID)
 }
 
 // MangaChapterURLs: The URL of every chapter on the manga's chapter list, the one
@@ -265,7 +258,7 @@ func (s *Scraper) MangaChapterURLs(ctx context.Context, store mango.Store, id st
 	manga := &mango.Manga{ID: id, URL: mangaURL}
 	volume := mango.Volume{Number: 1, Manga_: manga}
 	var chapters []mangadata.Chapter
-	found, err := store.GetChapters(chaptersKey(manga), volume, &chapters)
+	found, err := store.GetChapters(mangaKey(manga), volume, &chapters)
 	if err != nil {
 		return nil, err
 	}

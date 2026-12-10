@@ -15,9 +15,9 @@ import (
 
 func (p *plus) SearchMangas(ctx context.Context, store mango.Store, query string) ([]mangadata.Manga, error) {
 	var mangas []mangadata.Manga
-	cacheID := p.cacheKey(fmt.Sprintf("%s-%s-%s", query, p.filter.Language, p.options.Quality))
+	cacheID := p.cacheKey(query + "-" + p.filter.Language)
 
-	found, err := store.GetMangas(cacheID, query, &mangas)
+	found, err := store.GetMangas(cacheID, &mangas)
 	if err != nil {
 		return nil, err
 	}
@@ -39,12 +39,10 @@ func (p *plus) SearchMangas(ctx context.Context, store mango.Store, query string
 
 // MangaByID gets the title by its number.
 func (p *plus) MangaByID(ctx context.Context, store mango.Store, id string) (mangadata.Manga, bool, error) {
-	cacheID := p.cacheKey("mid:" + id)
-	var mangas []mangadata.Manga
-	if found, err := store.GetMangas(cacheID, cacheID, &mangas); err != nil {
-		return nil, false, err
-	} else if found && len(mangas) == 1 {
-		return mangas[0], true, nil
+	cacheID := p.cacheKey(id)
+	var cached mangadata.Manga
+	if found, err := store.GetManga(cacheID, &cached); err != nil || found {
+		return cached, found, err
 	}
 
 	titleDetail, err := p.client.Manga.GetContext(ctx, id)
@@ -58,7 +56,7 @@ func (p *plus) MangaByID(ctx context.Context, store mango.Store, id string) (man
 	if err != nil {
 		return nil, false, fmt.Errorf("title %s: %w", id, err)
 	}
-	return m, true, store.SetMangas(cacheID, []mangadata.Manga{m})
+	return m, true, store.SetManga(cacheID, m)
 }
 
 const maxSearchResults = 20
