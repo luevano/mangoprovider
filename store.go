@@ -14,17 +14,6 @@ import (
 	"github.com/philippgille/gokv/syncmap"
 )
 
-// The buckets' names before the store opened one per libmangal.CacheKind.
-//
-// Deprecated: The store opens one bucket per libmangal.CacheKind it keeps, these are the
-// kinds of the buckets they were.
-const (
-	CacheBucketNameMangas   = string(libmangal.CacheSearches)
-	CacheBucketNameVolumes  = string(libmangal.CacheVolumes)
-	CacheBucketNameChapters = string(libmangal.CacheChapters)
-	CacheBucketNameMirrors  = string(libmangal.CacheMirrors)
-)
-
 // LegacyCacheBucketNames: The buckets' names up to v0.21.0 ("mangas", "volumes", "chapters",
 // "mirrors"), e.g. for migrating old caches. Nothing reads them anymore, the cache is disposable.
 var LegacyCacheBucketNames = []string{"mangas", "volumes", "chapters", "mirrors"}
