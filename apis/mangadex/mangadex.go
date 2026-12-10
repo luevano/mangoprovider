@@ -20,6 +20,7 @@ var providerInfo = libmangal.ProviderInfo{
 	Description: "MangaDex scraper using mangodex",
 	Website:     website,
 	Settings:    settings,
+	Traits:      libmangal.ProviderTraits{MetadataLinks: true},
 }
 
 type dex struct {
