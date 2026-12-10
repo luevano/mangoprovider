@@ -88,7 +88,11 @@ func parseChapterNumber(s string, lastNumber float32, taken map[float32]bool) fl
 	return number
 }
 
+// parseTSSecs: The date of the timestamp, none for 0 (not given).
 func parseTSSecs(timestamp int64) metadata.Date {
+	if timestamp == 0 {
+		return metadata.Date{}
+	}
 	ts := time.Unix(timestamp, 0).UTC()
 	return mango.DateOf(ts)
 }

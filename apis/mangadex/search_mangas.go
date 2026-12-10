@@ -207,11 +207,7 @@ func (d *dex) dexToMetadata(manga *mangodex.Manga) *mangadata.Metadata {
 	var date metadata.Date
 	if manga.Attributes.Year != nil {
 		// mangadex doesn't provide start month/day
-		date = metadata.Date{
-			Year:  *manga.Attributes.Year,
-			Month: 1,
-			Day:   1,
-		}
+		date = metadata.Date{Year: *manga.Attributes.Year}
 	}
 
 	status := metadata.StatusUnknown

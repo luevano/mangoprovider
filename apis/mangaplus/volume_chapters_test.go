@@ -33,4 +33,7 @@ func TestParseTSSecsIsUTC(t *testing.T) {
 	if want := (metadata.Date{Year: 2024, Month: 1, Day: 1}); got != want {
 		t.Errorf("wanted %v, got %v", want, got)
 	}
+	if got := parseTSSecs(0); got != (metadata.Date{}) {
+		t.Errorf("no timestamp: %v", got)
+	}
 }

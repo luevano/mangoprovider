@@ -190,6 +190,9 @@ func TestMetadataLinks(t *testing.T) {
 		if code := meta.ID().Code; string(code) != mango.SiteCode(providerInfo.ID) {
 			t.Errorf("code %q", code)
 		}
+		if meta.DateStart != (metadata.Date{Year: 1997}) {
+			t.Errorf("start %v", meta.DateStart)
+		}
 		meta.AuthorList = []string{"ODA Eiichiro"} // from the relationships
 		if err := metadata.Validate(meta); err != nil {
 			t.Errorf("mu %q: %v", tt.mu, err)

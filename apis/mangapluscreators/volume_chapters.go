@@ -73,6 +73,6 @@ func parseTSMilli(timestamp int64) metadata.Date {
 	if timestamp == 0 {
 		return metadata.Date{}
 	}
-	ts := time.UnixMilli(timestamp)
+	ts := time.UnixMilli(timestamp).UTC()
 	return mango.DateOf(ts)
 }
