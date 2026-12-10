@@ -15,6 +15,8 @@ var providerInfo = libmangal.ProviderInfo{
 	Version:     "0.2.5",
 	Description: "MangaPlusCreators (MPC) scraper using mangoplus",
 	Website:     website,
+	// not offered anymore, what already uses it still loads (David, 2026-12-10)
+	Traits: libmangal.ProviderTraits{Hidden: true},
 }
 
 type mpc struct {
