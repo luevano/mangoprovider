@@ -51,7 +51,7 @@ func TestSearch(t *testing.T) {
 	}
 	m := mangas[0].(*mango.Manga)
 	meta := *m.Metadata_
-	if m.ID != "solo-farming-in-the-tower" || m.URL != website+"comics/solo-farming-in-the-tower-bd5bdaf8" || meta.Country() != "KR" || len(meta.AlternateTitles()) != 1 {
+	if m.ID != "solo-farming-in-the-tower" || m.URL != website+"comics/solo-farming-in-the-tower-bd5bdaf8" || meta.Country() != "KR" || len(meta.AlternateTitles()) != 1 || string(meta.ID().Code) != mango.SiteCode(providerInfo.ID) {
 		t.Errorf("got %+v, %+v", m, meta)
 	}
 }

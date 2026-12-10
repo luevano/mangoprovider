@@ -31,13 +31,13 @@ func TestWebAPI(t *testing.T) {
 		t.Fatal(err)
 	}
 	p := &plus{client: client}
-	if got := p.cacheKey("mid:1"); got != "mid:1-web" {
+	if got := p.cacheKey("1"); got != "1-web" {
 		t.Errorf("cache key %q", got)
 	}
 	if got := p.client.ImageHeaders("https://img.test/a.jpg")["User-Agent"]; got != "browser" {
 		t.Errorf("image user agent %q", got)
 	}
-	if got := (&plus{}).cacheKey("mid:1"); got != "mid:1" {
+	if got := (&plus{}).cacheKey("1"); got != "1" {
 		t.Errorf("app cache key %q", got)
 	}
 }

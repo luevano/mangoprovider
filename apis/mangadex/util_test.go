@@ -187,6 +187,9 @@ func TestMetadataLinks(t *testing.T) {
 		if s := "[" + strings.Join(got, " ") + "]"; s != tt.want {
 			t.Errorf("mu %q: got %s, want %s", tt.mu, s, tt.want)
 		}
+		if code := meta.ID().Code; string(code) != mango.SiteCode(providerInfo.ID) {
+			t.Errorf("code %q", code)
+		}
 		meta.AuthorList = []string{"ODA Eiichiro"} // from the relationships
 		if err := metadata.Validate(meta); err != nil {
 			t.Errorf("mu %q: %v", tt.mu, err)

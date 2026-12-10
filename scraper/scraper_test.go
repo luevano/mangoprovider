@@ -820,7 +820,7 @@ func TestMetadata(t *testing.T) {
 	defer server.Close()
 
 	config := &Configuration{
-		Name: "test", BaseURL: server.URL + "/", Parallelism: 1,
+		Name: "mango-test", BaseURL: server.URL + "/", Parallelism: 1,
 		GenerateSearchURL: func(base, query string) (string, error) { return base + "search", nil },
 		MangaExtractor: &MangaExtractor{
 			Selector: "a.manga",
@@ -830,7 +830,6 @@ func TestMetadata(t *testing.T) {
 			Cover:    func(*goquery.Selection) string { return "" },
 		},
 		MetadataExtractor: &MetadataExtractor{
-			IDCode: "t",
 			Extract: func(page *goquery.Selection, meta *mangadata.Metadata) {
 				meta.AuthorList = []string{"Someone"}
 				meta.CoverImage = page.Find("img").AttrOr("src", "")
@@ -875,7 +874,7 @@ func TestMetadata(t *testing.T) {
 	}
 	meta := a.Metadata()
 	if err := metadata.Validate(meta); err != nil || meta.Title() != "A" || meta.StartDate().Year != 2001 ||
-		meta.Cover() != server.URL+"/cover.jpg" || meta.URL() != server.URL+"/manga/a" || meta.ID().Raw != "a" {
+		meta.Cover() != server.URL+"/cover.jpg" || meta.URL() != server.URL+"/manga/a" || meta.ID().Raw != "a" || string(meta.ID().Code) != mango.SiteCode(config.Name) {
 		t.Errorf("after volumes: %v, %+v", err, meta)
 	}
 
@@ -978,7 +977,6 @@ func TestSingleVolume(t *testing.T) {
 				SingleVolume:    tt.single,
 				ReverseChapters: true,
 				MetadataExtractor: &MetadataExtractor{
-					IDCode:            "t",
 					Extract:           func(page *goquery.Selection, meta *mangadata.Metadata) { meta.EnglishTitle = page.Find("h1").Text() },
 					StartFromChapters: true,
 				},

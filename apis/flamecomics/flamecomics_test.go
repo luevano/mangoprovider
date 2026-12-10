@@ -51,7 +51,7 @@ func TestMangaByIDMetadata(t *testing.T) {
 	}
 	m := manga.(*mango.Manga)
 	meta := *m.Metadata_
-	if m.ID != "2" || m.Cover != cdn+"2/thumbnail.png" || meta.Title() != "Omniscient Reader's Viewpoint" || len(meta.AlternateTitles()) != 1 {
+	if m.ID != "2" || m.Cover != cdn+"2/thumbnail.png" || meta.Title() != "Omniscient Reader's Viewpoint" || len(meta.AlternateTitles()) != 1 || string(meta.ID().Code) != mango.SiteCode(providerInfo.ID) {
 		t.Errorf("got %+v, %+v", m, meta)
 	}
 
