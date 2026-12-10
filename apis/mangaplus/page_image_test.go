@@ -73,7 +73,7 @@ func TestPlusToMetadata(t *testing.T) {
 	meta := (&plus{}).plusToMetadata(detail)
 	if meta.Title() != "One Piece" || meta.Summary != "Pirates." || meta.Cover() != "https://img/portrait.jpg" ||
 		meta.Banner() != "https://img/banner.jpg" || meta.URL() != website+"titles/100020" || meta.ProviderID != "100020" ||
-		meta.ProviderIDCode != "mp" || len(meta.AuthorList) != 1 || meta.AuthorList[0] != "Eiichiro Oda" {
+		meta.ProviderIDCode != "mangaplus" || len(meta.AuthorList) != 1 || meta.AuthorList[0] != "Eiichiro Oda" {
 		t.Errorf("got %+v", meta)
 	}
 	if meta.StartDate().String() != "2021-01-27" || meta.Status() != metadata.StatusReleasing {

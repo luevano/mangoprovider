@@ -139,7 +139,7 @@ func toManga(s series) *mango.Manga {
 		CountryOfOrigin:   mango.CountryOfType(s.Type),
 		SourceURL:         mangaURL,
 		ProviderID:        s.Slug,
-		ProviderIDCode:    "asura",
+		ProviderIDCode:    mango.SiteCode(providerInfo.ID),
 	}
 	return &mango.Manga{
 		Title:     s.Title,

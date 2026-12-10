@@ -38,6 +38,9 @@ func (m *Manga) MarshalJSON() ([]byte, error) {
 }
 
 func (m *Manga) Metadata() metadata.Metadata {
+	if m.Metadata_ == nil {
+		return nil
+	}
 	return *m.Metadata_
 }
 

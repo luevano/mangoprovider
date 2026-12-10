@@ -90,7 +90,6 @@ func Config(log *mango.Logger) *scraper.Configuration {
 			},
 		},
 		MetadataExtractor: &scraper.MetadataExtractor{
-			IDCode:  "wc",
 			Extract: extractMetadata,
 		},
 		MangaExtractor: &scraper.MangaExtractor{

@@ -118,7 +118,7 @@ func (m *mangabox) toManga(slug, url, title, cover string, details *mangaDetails
 		CoverImage:        cover,
 		SourceURL:         url,
 		ProviderID:        slug,
-		ProviderIDCode:    "mbox",
+		ProviderIDCode:    mango.SiteCode(m.info.ID),
 		PublicationStatus: metadata.Status("UNKNOWN"),
 	}
 	if details != nil {

@@ -165,6 +165,6 @@ func (p *plus) plusToMetadata(titleDetail *mangoplus.TitleDetailView) *mangadata
 		PublicationStatus: status,
 		SourceURL:         fmt.Sprintf("%stitles/%d", website, title.GetTitleId()),
 		ProviderID:        strconv.Itoa(int(title.GetTitleId())),
-		ProviderIDCode:    "mp",
+		ProviderIDCode:    mango.SiteCode(providerInfo.ID),
 	}
 }

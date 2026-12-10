@@ -99,7 +99,7 @@ func toManga(s series) *mango.Manga {
 		CountryOfOrigin:   s.Country,
 		SourceURL:         website + "series/" + id,
 		ProviderID:        id,
-		ProviderIDCode:    "fc",
+		ProviderIDCode:    mango.SiteCode(providerInfo.ID),
 	}
 	return &mango.Manga{
 		Title:     s.Title,

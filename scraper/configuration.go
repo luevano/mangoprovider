@@ -11,7 +11,7 @@ import (
 
 // Configuration: Defines behavior of the scraper.
 type Configuration struct {
-	// Name: Name of the scraper. E.g. "mangapill"
+	// Name: The provider's id, e.g. "mango-mangapill" (its metadata's code is mango.SiteCode of it).
 	Name string
 	// Delay: Delay between requests.
 	Delay time.Duration

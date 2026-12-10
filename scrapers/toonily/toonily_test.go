@@ -78,7 +78,7 @@ func TestScrape(t *testing.T) {
 		strings.Join(meta.Authors(), ",") != "Chu-Gong" || strings.Join(meta.Artists(), ",") != "GEE So-Lyung,REDICE studio" ||
 		strings.Join(meta.Genres(), ",") != "Action,Fantasy" || meta.Status() != metadata.StatusFinished || meta.Publisher() != "Kakao" ||
 		meta.Description() != "When inter-dimensional “gates” opened up, hunters were humanity’s only hope.\n\nSung Jinwoo is the weakest of them all." ||
-		meta.Cover() != "https://cdn.test/toonily/solo-leveling-224x320.jpg" || meta.ID().Code != "tl" || meta.ID().Raw != "solo-leveling" {
+		meta.Cover() != "https://cdn.test/toonily/solo-leveling-224x320.jpg" || meta.ID().Code != "toonily" || meta.ID().Raw != "solo-leveling" {
 		t.Errorf("by id: got %+v", meta)
 	}
 	// no year on the page, until the chapters are read

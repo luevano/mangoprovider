@@ -16,7 +16,7 @@ import (
 // a request each): it's read where the page is fetched anyway, MangaByID and MangaVolumes, and
 // cached, so later searches show it too.
 type MetadataExtractor struct {
-	// IDCode: The metadata's provider id code (e.g. "mp"), see metadata.ID.
+	// Deprecated: IDCode is ignored: the code is the provider's (mango.SiteCode of Name).
 	IDCode string
 	// Extract: Fills meta from the manga's page: alternate titles, start date, status,
 	// authors, artists, genres, tags, summary, cover, ... The scraper fills in the rest: the
@@ -57,7 +57,8 @@ func (s *Scraper) ownMetadata(manga *mango.Manga) (*mangadata.Metadata, bool) {
 		return nil, false
 	}
 	meta, ok := (*manga.Metadata_).(*mangadata.Metadata)
-	return meta, ok && meta.Title() != "" && meta.ProviderIDCode == s.config.MetadataExtractor.IDCode
+	// its own: the provider's id is the manga's (one set by the caller isn't)
+	return meta, ok && meta.Title() != "" && meta.ProviderID == manga.ID
 }
 
 // extractMetadata: The manga's metadata in its page.
@@ -83,7 +84,7 @@ func (s *Scraper) extractMetadata(p *page, manga *mango.Manga) *mangadata.Metada
 	}
 	meta.SourceURL = p.url.String()
 	meta.ProviderID = manga.ID
-	meta.ProviderIDCode = s.config.MetadataExtractor.IDCode
+	meta.ProviderIDCode = mango.SiteCode(s.config.Name)
 	return meta
 }
 

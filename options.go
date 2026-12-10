@@ -2,6 +2,7 @@ package mangoprovider
 
 import (
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/luevano/libmangal"
@@ -15,6 +16,12 @@ import (
 )
 
 const BundleID = "mango"
+
+// SiteCode is a provider's code in its own metadata's ids and its folders' tags
+// (metadata.ID.Tag): its id without the bundle's prefix, "mangaplus" for "mango-mangaplus".
+func SiteCode(providerID string) string {
+	return strings.TrimPrefix(providerID, BundleID+"-")
+}
 
 const defaultUserAgent = netutil.BrowserUserAgent
 

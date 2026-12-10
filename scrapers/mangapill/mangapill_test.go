@@ -186,7 +186,7 @@ func TestMetadata(t *testing.T) {
 	if meta.Title() != "One Piece" || meta.StartDate().Year != 1997 || meta.Status() != metadata.StatusReleasing ||
 		strings.Join(meta.Genres(), ",") != "Action,Super Power" || meta.Format() != "manga" || meta.Country() != "JP" ||
 		meta.Cover() != "https://cdn.test/mangapill/i/2.jpeg" || meta.URL() != base+"manga/2/one-piece" ||
-		meta.ID().Raw != "2/one-piece" || meta.ID().Code != "mp" ||
+		meta.ID().Raw != "2/one-piece" || meta.ID().Code != "mangapill" ||
 		meta.Description() != "Gol D. Roger, the \"Pirate King,\" is executed.\n\n[Written by MAL Rewrite]" {
 		t.Errorf("got %+v", meta)
 	}

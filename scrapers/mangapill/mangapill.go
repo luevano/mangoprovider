@@ -73,7 +73,6 @@ func Config(_ *mango.Logger) *scraper.Configuration {
 		},
 		// keiyoushi's fetchMangaUpdate details: no authors on the site
 		MetadataExtractor: &scraper.MetadataExtractor{
-			IDCode: "mp",
 			Extract: func(page *goquery.Selection, meta *mangadata.Metadata) {
 				info := page.Find(infoSelector).First()
 				meta.EnglishTitle = mango.CleanString(info.Find("div.flex.flex-col > div.mb-3 > h1").First().Text())

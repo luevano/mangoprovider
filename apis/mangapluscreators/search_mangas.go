@@ -85,6 +85,7 @@ func (c *mpc) mpcToMetadata(title creators.Title) metadata.Metadata {
 		DateStart:         parseTSMilli(title.FirstPublishDate),
 		PublicationStatus: metadata.Status("UNKNOWN"), // mpc doesn't provide a status
 		SourceURL:         fmt.Sprintf("%stitles/%s", website, title.TitleID),
-		ProviderIDCode:    "mpc",
+		ProviderID:        title.TitleID,
+		ProviderIDCode:    mango.SiteCode(providerInfo.ID),
 	}
 }

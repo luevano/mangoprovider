@@ -72,7 +72,7 @@ type Options struct {
 	BaseURL string
 	// ScanlationGroup: Optional, the chapters' group (e.g. the site's name).
 	ScanlationGroup string
-	// IDCode: The metadata's provider id code (e.g. "tl"), see scraper.MetadataExtractor.
+	// Deprecated: IDCode is ignored: the code is the provider's (mango.SiteCode of ID).
 	IDCode string
 
 	// MangaSubString: The path of the mangas, "manga" by default (/manga/<slug>/).
@@ -186,7 +186,6 @@ func Config(o Options) *scraper.Configuration {
 			},
 		},
 		MetadataExtractor: &scraper.MetadataExtractor{
-			IDCode:  o.IDCode,
 			Extract: o.extractMetadata,
 			// madara pages rarely say when it started
 			StartFromChapters: true,

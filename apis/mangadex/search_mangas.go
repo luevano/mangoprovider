@@ -274,7 +274,8 @@ func (d *dex) dexToMetadata(manga *mangodex.Manga) *mangadata.Metadata {
 		DateStart:         date,
 		PublicationStatus: status,
 		SourceURL:         fmt.Sprintf("%stitle/%s", website, manga.ID),
-		ProviderIDCode:    "dex",
 		OtherIDs:          externalIDs,
+		ProviderID:        manga.ID,
+		ProviderIDCode:    mango.SiteCode(providerInfo.ID),
 	}
 }
