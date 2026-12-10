@@ -214,7 +214,7 @@ func (d *dex) dexToMetadata(manga *mangodex.Manga) *mangadata.Metadata {
 		}
 	}
 
-	var status metadata.Status
+	status := metadata.StatusUnknown
 	if manga.Attributes.Status != nil {
 		switch *manga.Attributes.Status {
 		case mangodex.PublicationStatusOngoing:
@@ -225,8 +225,6 @@ func (d *dex) dexToMetadata(manga *mangodex.Manga) *mangadata.Metadata {
 			status = metadata.StatusHiatus
 		case mangodex.PublicationStatusCancelled:
 			status = metadata.StatusCancelled
-		default:
-			status = metadata.StatusNotYetReleased // shouldn't happen
 		}
 	}
 

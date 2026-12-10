@@ -486,7 +486,7 @@ var statuses = []struct {
 	{metadata.StatusCancelled, []string{"canceled", "cancelled", "cancelado", "iptal edildi", "đã hủy", "ملغي", "abandonné", "заброшено", "annulé"}},
 }
 
-// Status: The metadata status of a madara status text, "UNKNOWN" if it's none of keiyoushi's.
+// Status: The metadata status of a madara status text, metadata.StatusUnknown if it's none of keiyoushi's.
 func Status(text string) metadata.Status {
 	text = strings.ToLower(text)
 	for _, s := range statuses {
@@ -496,5 +496,5 @@ func Status(text string) metadata.Status {
 			}
 		}
 	}
-	return metadata.Status("UNKNOWN")
+	return metadata.StatusUnknown
 }

@@ -83,7 +83,7 @@ func (c *mpc) mpcToMetadata(title creators.Title) metadata.Metadata {
 		AuthorList:        []string{title.HandleName},
 		ArtistList:        []string{title.HandleName},
 		DateStart:         parseTSMilli(title.FirstPublishDate),
-		PublicationStatus: metadata.Status("UNKNOWN"), // mpc doesn't provide a status
+		PublicationStatus: metadata.StatusUnknown, // mpc doesn't provide a status
 		SourceURL:         fmt.Sprintf("%stitles/%s", website, title.TitleID),
 		ProviderID:        title.TitleID,
 		ProviderIDCode:    mango.SiteCode(providerInfo.ID),

@@ -119,19 +119,14 @@ func (m *mangabox) toManga(slug, url, title, cover string, details *mangaDetails
 		SourceURL:         url,
 		ProviderID:        slug,
 		ProviderIDCode:    mango.SiteCode(m.info.ID),
-		PublicationStatus: metadata.Status("UNKNOWN"),
+		PublicationStatus: metadata.StatusUnknown,
 	}
 	if details != nil {
 		meta.AuthorList = details.authors
 		meta.GenreList = details.genres
 		meta.Synonyms = details.alt
 		meta.Summary = details.summary
-		switch strings.ToLower(details.status) {
-		case "ongoing":
-			meta.PublicationStatus = metadata.StatusReleasing
-		case "completed":
-			meta.PublicationStatus = metadata.StatusFinished
-		}
+		meta.PublicationStatus = mango.ParseStatus(details.status)
 	}
 	var md metadata.Metadata = meta
 	return &mango.Manga{

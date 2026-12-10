@@ -431,7 +431,7 @@ var statuses = []struct {
 	{metadata.StatusHiatus, []string{"hiatus", "on hold", "season end", "pausado", "en espera", "en pause", "en attente", "hiato"}},
 }
 
-// Status: The metadata status of a status text, "UNKNOWN" if it's none of keiyoushi's.
+// Status: The metadata status of a status text, metadata.StatusUnknown if it's none of keiyoushi's.
 func Status(text string) metadata.Status {
 	text = strings.ToLower(text)
 	for _, s := range statuses {
@@ -441,5 +441,5 @@ func Status(text string) metadata.Status {
 			}
 		}
 	}
-	return metadata.Status("UNKNOWN")
+	return metadata.StatusUnknown
 }
