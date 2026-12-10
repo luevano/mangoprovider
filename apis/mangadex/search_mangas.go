@@ -257,9 +257,6 @@ func (d *dex) dexToMetadata(manga *mangodex.Manga) *mangadata.Metadata {
 		}
 	}
 
-	// Mangadex doesn't provide any kind of ID that could be used,
-	// so IDProvider is not set but the name is to be able to differentiate
-	// when metadata comes from the provider
 	return &mangadata.Metadata{
 		EnglishTitle:      englishTitle,
 		RomajiTitle:       romajiTitle,

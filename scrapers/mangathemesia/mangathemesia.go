@@ -71,7 +71,7 @@ var (
 
 // Options: A MangaThemesia site, what isn't keiyoushi's default (its overrides of the same name).
 type Options struct {
-	// ID: The provider's id, e.g. "mango-asurascans".
+	// ID: The provider's id, e.g. "mango-<site>".
 	ID string
 	// BaseURL: The site, ending with "/".
 	BaseURL string

@@ -137,8 +137,7 @@ func (p *plus) plusToMetadata(titleDetail *mangoplus.TitleDetailView) *mangadata
 	switch titleDetail.GetTitleLabels().GetReleaseSchedule() {
 	case mangoplus.ReleaseSchedule_COMPLETED, mangoplus.ReleaseSchedule_ONE_SHOT:
 		status = metadata.StatusFinished
-	// need to check if this is what disabled is used for,
-	// maybe it's for cancelled or not yet released?
+	// TODO: check what DISABLED is used for, maybe cancelled or not yet released
 	case mangoplus.ReleaseSchedule_DISABLED, mangoplus.ReleaseSchedule_HIATUS:
 		status = metadata.StatusHiatus
 	default:

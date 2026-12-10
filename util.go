@@ -188,7 +188,6 @@ func EscapePath(p string) string {
 	return strings.Join(parts, "/")
 }
 
-// DateOf converts t to a metadata.Date.
 // ParseStatus maps the status the sites show (asurascans, flamecomics, the scrapers) to the
 // metadata one, "UNKNOWN" if it isn't one of them.
 func ParseStatus(status string) metadata.Status {
@@ -221,6 +220,7 @@ func CountryOfType(t string) string {
 	return ""
 }
 
+// DateOf converts t to a metadata.Date.
 func DateOf(t time.Time) metadata.Date {
 	return metadata.Date{Year: t.Year(), Month: int(t.Month()), Day: t.Day()}
 }
