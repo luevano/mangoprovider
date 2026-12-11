@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/luevano/libmangal/netutil"
+	"github.com/luevano/libmangal/progress"
 	mango "github.com/luevano/mangoprovider"
 	"github.com/luevano/mangoprovider/scraper/headless/flaresolverr"
 )
@@ -107,6 +108,11 @@ func (f *fallback) once(seen map[string]bool, host string) bool {
 // status reports what the request now waits on: a status the first time for host, a minor
 // one after.
 func (f *fallback) status(ctx context.Context, first bool, format string, a ...any) {
+	outer := ctx
+	ctx = progress.WithReporter(ctx, func(s progress.Status) {
+		s.Challenge = true
+		progress.Report(outer, s)
+	})
 	if first {
 		f.log.Status(ctx, format, a...)
 		return

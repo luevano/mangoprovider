@@ -190,7 +190,11 @@ func TestHeadlessFallbackWarnsOnce(t *testing.T) {
 	l.SetOnLog(func(format string, a ...any) { lines = append(lines, fmt.Sprintf(format, a...)) })
 	log.SetLogger(l)
 	var reports []string
+	var challenges int
 	ctx := progress.WithReporter(context.Background(), func(s progress.Status) {
+		if s.Challenge {
+			challenges++
+		}
 		if !s.Minor {
 			reports = append(reports, s.Message)
 		}
@@ -228,6 +232,9 @@ func TestHeadlessFallbackWarnsOnce(t *testing.T) {
 	}
 	if logged != 3 {
 		t.Errorf("logged %d fallbacks, want every one (3): %q", logged, lines)
+	}
+	if challenges < 3 {
+		t.Errorf("%d statuses marked Challenge, want one per solve (3)", challenges)
 	}
 }
 
