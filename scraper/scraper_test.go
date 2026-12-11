@@ -192,13 +192,13 @@ func TestUnsupportedErrors(t *testing.T) {
 	if !errors.Is(err, libmangal.ErrMangaByIDUnsupported) {
 		t.Errorf("MangaByID: %v", err)
 	}
-	_, _, err = s.ChapterMangaID(ctx, mango.Store{}, "https://x/c/1")
-	if !errors.Is(err, libmangal.ErrChapterMangaIDUnsupported) {
-		t.Errorf("ChapterMangaID: %v", err)
+	_, _, err = s.MangaIDByChapterURL(ctx, mango.Store{}, "https://x/c/1")
+	if !errors.Is(err, libmangal.ErrMangaIDByChapterURLUnsupported) {
+		t.Errorf("MangaIDByChapterURL: %v", err)
 	}
-	_, err = s.MangaChapterURLs(ctx, mango.Store{}, "1")
-	if !errors.Is(err, libmangal.ErrMangaChapterURLsUnsupported) {
-		t.Errorf("MangaChapterURLs: %v", err)
+	_, err = s.ChapterURLsByMangaID(ctx, mango.Store{}, "1")
+	if !errors.Is(err, libmangal.ErrChapterURLsByMangaIDUnsupported) {
+		t.Errorf("ChapterURLsByMangaID: %v", err)
 	}
 }
 

@@ -372,7 +372,7 @@ func TestMangaChapterURLs(t *testing.T) {
 	fake := newFakeDex()
 	fake.feed, fake.futureFeed = 1200, 2
 	fns := loadFake(t, fake, nil)
-	urls, err := fns.MangaChapterURLs(context.Background(), mango.Store{}, "m")
+	urls, err := fns.ChapterURLsByMangaID(context.Background(), mango.Store{}, "m")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -407,7 +407,7 @@ func TestChapterMangaIDs(t *testing.T) {
 	}
 	fake := newFakeDex()
 	fns := loadFake(t, fake, nil)
-	ids, err := fns.ChapterMangaIDs(context.Background(), mango.Store{}, urls)
+	ids, err := fns.MangaIDsByChapterURLs(context.Background(), mango.Store{}, urls)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -424,7 +424,7 @@ func TestChapterMangaIDs(t *testing.T) {
 	fake = newFakeDex()
 	fns = loadFake(t, fake, nil)
 	urls = []string{chapterURL('c', 1), chapterURL('f', 2), chapterURL('g', 3), chapterURL('c', 1), "https://example.com/chapter/1"}
-	ids, err = fns.ChapterMangaIDs(context.Background(), mango.Store{}, urls)
+	ids, err = fns.MangaIDsByChapterURLs(context.Background(), mango.Store{}, urls)
 	if err != nil {
 		t.Fatal(err)
 	}

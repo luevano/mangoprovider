@@ -39,10 +39,10 @@ func Loader(info libmangal.ProviderInfo, newConfig func(*mango.Logger) *scraper.
 				Close:          s.Close,
 			}
 			if s.ChapterManga() {
-				f.ChapterMangaID = s.ChapterMangaID
+				f.MangaIDByChapterURL = s.MangaIDByChapterURL
 			}
-			if s.MangaChapterURLsSupported() {
-				f.MangaChapterURLs = s.MangaChapterURLs
+			if s.ChapterURLsByMangaIDSupported() {
+				f.ChapterURLsByMangaID = s.ChapterURLsByMangaID
 			}
 			return f, nil
 		},

@@ -17,10 +17,10 @@ import (
 // maxTitleIDs: The most titles MangaIDsByTitle names, each costs its caller a request.
 const maxTitleIDs = 3
 
-// ChapterMangaID gets the title of a chapter (https://mangaplus.shueisha.co.jp/viewer/<id>)
+// MangaIDByChapterURL gets the title of a chapter (https://mangaplus.shueisha.co.jp/viewer/<id>)
 // from its viewer, the request reading it makes: the free client's, the subscription's
 // only for a chapter the free one can't open.
-func (p *plus) ChapterMangaID(ctx context.Context, _ mango.Store, chapterURL string) (string, bool, error) {
+func (p *plus) MangaIDByChapterURL(ctx context.Context, _ mango.Store, chapterURL string) (string, bool, error) {
 	id, ok := viewerChapterID(chapterURL)
 	if !ok {
 		return "", false, nil
@@ -42,10 +42,10 @@ func (p *plus) ChapterMangaID(ctx context.Context, _ mango.Store, chapterURL str
 	return strconv.Itoa(int(titleID)), true, nil
 }
 
-// MangaChapterURLs lists every chapter of the title's details (title_detailV3), with the
+// ChapterURLsByMangaID lists every chapter of the title's details (title_detailV3), with the
 // free client: the app's chapter_list_v2 and the web api's chapter_list_group, the mid
 // lists (what the website hides) too.
-func (p *plus) MangaChapterURLs(ctx context.Context, _ mango.Store, mangaID string) ([]string, error) {
+func (p *plus) ChapterURLsByMangaID(ctx context.Context, _ mango.Store, mangaID string) ([]string, error) {
 	detail, err := p.free.Manga.GetContext(ctx, mangaID)
 	if err != nil {
 		return nil, err

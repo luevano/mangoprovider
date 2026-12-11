@@ -28,7 +28,7 @@ type Scraper struct {
 	log     *mango.Logger
 	// slots: one per request in flight, Parallelism of them.
 	slots chan struct{}
-	// gone: the manga pages ChapterMangaID found removed, asked once per run
+	// gone: the manga pages MangaIDByChapterURL found removed, asked once per run
 	gone sync.Map
 }
 
@@ -72,9 +72,9 @@ func (s *Scraper) ChapterManga() bool {
 	return s.config.ChapterManga != nil
 }
 
-// MangaChapterURLsSupported: Whether it can list a manga's chapters by the manga's id
+// ChapterURLsByMangaIDSupported: Whether it can list a manga's chapters by the manga's id
 // (Configuration.GenerateSearchByIDURL).
-func (s *Scraper) MangaChapterURLsSupported() bool {
+func (s *Scraper) ChapterURLsByMangaIDSupported() bool {
 	return s.config.GenerateSearchByIDURL != nil
 }
 

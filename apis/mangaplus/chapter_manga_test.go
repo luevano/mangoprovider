@@ -113,13 +113,13 @@ func TestLookupsAvoidSubscription(t *testing.T) {
 		{"auto", mangoplus.APIAuto, "", true},
 	} {
 		p, fake, registered := loadFakePlus(t, tt.api, paidSecret, tt.free)
-		if _, err := p.MangaChapterURLs(ctx, mango.Store{}, "100310"); err != nil {
+		if _, err := p.ChapterURLsByMangaID(ctx, mango.Store{}, "100310"); err != nil {
 			t.Fatal(err)
 		}
-		if id, found, err := p.ChapterMangaID(ctx, mango.Store{}, website+"viewer/1020497"); !found || id == "" || err != nil {
-			t.Fatalf("%s: ChapterMangaID = %q, %v, %v", tt.name, id, found, err)
+		if id, found, err := p.MangaIDByChapterURL(ctx, mango.Store{}, website+"viewer/1020497"); !found || id == "" || err != nil {
+			t.Fatalf("%s: MangaIDByChapterURL = %q, %v, %v", tt.name, id, found, err)
 		}
-		if id, found, err := p.ChapterMangaID(ctx, mango.Store{}, website+"viewer/1"); !found || id == "" || err != nil {
+		if id, found, err := p.MangaIDByChapterURL(ctx, mango.Store{}, website+"viewer/1"); !found || id == "" || err != nil {
 			t.Fatalf("%s: subscription chapter = %q, %v, %v", tt.name, id, found, err)
 		}
 		want := []string{"app-free title_detailV3", "app-free manga_viewer_v3", "app-free manga_viewer_v3", "app-paid manga_viewer_v3"}
@@ -139,16 +139,16 @@ func TestLookupsAvoidSubscription(t *testing.T) {
 	if p.free != p.client {
 		t.Error("a second client without a subscription")
 	}
-	if _, _, err := p.ChapterMangaID(ctx, mango.Store{}, website+"viewer/1020497"); err != nil || fake.requests[0] != "app-free manga_viewer_v3" {
+	if _, _, err := p.MangaIDByChapterURL(ctx, mango.Store{}, website+"viewer/1020497"); err != nil || fake.requests[0] != "app-free manga_viewer_v3" {
 		t.Errorf("free: %v, %v", fake.requests, err)
 	}
 
 	// the web api, secrets or not
 	p, fake, _ = loadFakePlus(t, mangoplus.APIWeb, paidSecret, freeSecret)
-	if _, err := p.MangaChapterURLs(ctx, mango.Store{}, "100020"); err != nil {
+	if _, err := p.ChapterURLsByMangaID(ctx, mango.Store{}, "100020"); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := p.ChapterMangaID(ctx, mango.Store{}, website+"viewer/1020497"); err != nil {
+	if _, _, err := p.MangaIDByChapterURL(ctx, mango.Store{}, website+"viewer/1020497"); err != nil {
 		t.Fatal(err)
 	}
 	if want := []string{"web title_detailV3", "web manga_viewer_v3"}; !slices.Equal(fake.requests, want) {
@@ -161,13 +161,13 @@ func TestLookupsAvoidSubscription(t *testing.T) {
 func TestMangaChapterURLs(t *testing.T) {
 	ctx := context.Background()
 	p, _, _ := loadFakePlus(t, mangoplus.APIApp, paidSecret, freeSecret)
-	urls, err := p.MangaChapterURLs(ctx, mango.Store{}, "100310")
+	urls, err := p.ChapterURLsByMangaID(ctx, mango.Store{}, "100310")
 	if err != nil || len(urls) != 129 || urls[0] != website+"viewer/1020497" {
 		t.Errorf("app: %d urls, %v", len(urls), err)
 	}
 
 	p, _, _ = loadFakePlus(t, mangoplus.APIWeb, paidSecret, "")
-	urls, err = p.MangaChapterURLs(ctx, mango.Store{}, "100020")
+	urls, err = p.ChapterURLsByMangaID(ctx, mango.Store{}, "100020")
 	want := []string{"1000486", "1000487", "1000488", "1000489", "1030379", "1030380", "1030381", "1030615"}
 	if err != nil || len(urls) != len(want) {
 		t.Fatalf("web: %v, %v", urls, err)

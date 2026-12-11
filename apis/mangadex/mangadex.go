@@ -73,15 +73,15 @@ func Loader(options mango.Options) libmangal.ProviderLoader {
 			}
 
 			return mango.Functions{
-				SearchMangas:     d.SearchMangas,
-				MangaByID:        d.MangaByID,
-				ChapterMangaID:   d.ChapterMangaID,
-				ChapterMangaIDs:  d.ChapterMangaIDs,
-				MangaChapterURLs: d.MangaChapterURLs,
-				MangaVolumes:     d.MangaVolumes,
-				VolumeChapters:   d.VolumeChapters,
-				ChapterPages:     d.ChapterPages,
-				GetPageImage:     d.GetPageImage,
+				SearchMangas:          d.SearchMangas,
+				MangaByID:             d.MangaByID,
+				MangaIDByChapterURL:   d.MangaIDByChapterURL,
+				MangaIDsByChapterURLs: d.MangaIDsByChapterURLs,
+				ChapterURLsByMangaID:  d.ChapterURLsByMangaID,
+				MangaVolumes:          d.MangaVolumes,
+				VolumeChapters:        d.VolumeChapters,
+				ChapterPages:          d.ChapterPages,
+				GetPageImage:          d.GetPageImage,
 			}, nil
 		},
 	}

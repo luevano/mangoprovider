@@ -13,9 +13,9 @@ import (
 	mango "github.com/luevano/mangoprovider"
 )
 
-// ChapterMangaID gets the manga of a chapter (https://mangadex.org/chapter/<uuid>): each
+// MangaIDByChapterURL gets the manga of a chapter (https://mangadex.org/chapter/<uuid>): each
 // group's upload is its own chapter, so the uuid names one manga.
-func (d *dex) ChapterMangaID(ctx context.Context, _ mango.Store, chapterURL string) (string, bool, error) {
+func (d *dex) MangaIDByChapterURL(ctx context.Context, _ mango.Store, chapterURL string) (string, bool, error) {
 	id, ok := chapterUUID(chapterURL)
 	if !ok {
 		return "", false, nil
@@ -39,9 +39,9 @@ func (d *dex) ChapterMangaID(ctx context.Context, _ mango.Store, chapterURL stri
 // "limited to 100 per request", limit maximum 100).
 const chapterIDsLimit = 100
 
-// ChapterMangaIDs gets the manga of chapters (https://mangadex.org/chapter/<uuid>) 100 at
-// a time from the chapter list (/chapter), with the same filters off as MangaChapterURLs.
-func (d *dex) ChapterMangaIDs(ctx context.Context, _ mango.Store, chapterURLs []string) (map[string]string, error) {
+// MangaIDsByChapterURLs gets the manga of chapters (https://mangadex.org/chapter/<uuid>) 100 at
+// a time from the chapter list (/chapter), with the same filters off as ChapterURLsByMangaID.
+func (d *dex) MangaIDsByChapterURLs(ctx context.Context, _ mango.Store, chapterURLs []string) (map[string]string, error) {
 	urls := map[string][]string{}
 	var pending []string
 	for _, chapterURL := range chapterURLs {
@@ -57,7 +57,7 @@ func (d *dex) ChapterMangaIDs(ctx context.Context, _ mango.Store, chapterURLs []
 	}
 	ids := map[string]string{}
 	// without includeFuturePublishAt the chapters published later are hidden and with 1
-	// they're all it lists (see MangaChapterURLs): the ones still missing are asked again
+	// they're all it lists (see ChapterURLsByMangaID): the ones still missing are asked again
 	for _, future := range []bool{false, true} {
 		var missing []string
 		for batch := range slices.Chunk(pending, chapterIDsLimit) {
@@ -108,9 +108,9 @@ func unfiltered(params url.Values) {
 // feedLimit: The most chapters a feed page has (api.yaml feedParameters limit maximum).
 const feedLimit = 500
 
-// MangaChapterURLs lists every chapter of the manga from its feed (/manga/{id}/feed): any
+// ChapterURLsByMangaID lists every chapter of the manga from its feed (/manga/{id}/feed): any
 // language, group or content rating, retired, external, empty and future ones too.
-func (d *dex) MangaChapterURLs(ctx context.Context, _ mango.Store, mangaID string) ([]string, error) {
+func (d *dex) ChapterURLsByMangaID(ctx context.Context, _ mango.Store, mangaID string) ([]string, error) {
 	params := url.Values{}
 	params.Set("limit", strconv.Itoa(feedLimit))
 	// oldest first: chapters uploaded while paging go at the end instead of moving the pages
