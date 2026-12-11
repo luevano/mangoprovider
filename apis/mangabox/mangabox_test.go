@@ -110,7 +110,7 @@ func TestSearch(t *testing.T) {
 func TestChallengeWithoutFlaresolverr(t *testing.T) {
 	m := newTest(t, false, map[string]string{"/search/story/solo_leveling": challenge})
 	_, err := m.search(context.Background(), mango.Store{}, "solo leveling")
-	if err == nil || !strings.Contains(err.Error(), "use_flaresolverr") {
+	if err == nil || !strings.Contains(err.Error(), "enable FlareSolverr") {
 		t.Errorf("got %v, want a hint to enable flaresolverr", err)
 	}
 }

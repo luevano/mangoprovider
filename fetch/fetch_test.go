@@ -171,7 +171,7 @@ func TestHeadlessFallbackUnavailable(t *testing.T) {
 			t.Fatal(err)
 		}
 		_, _, err = get(t, c, s.URL+"/challenged")
-		if !errors.Is(err, ErrChallenged) || !errors.Is(err, libmangal.ErrChallenged) || !errors.Is(err, mango.ErrSiteDown) || !strings.Contains(err.Error(), "use_flaresolverr") {
+		if !errors.Is(err, ErrChallenged) || !errors.Is(err, libmangal.ErrChallenged) || !errors.Is(err, mango.ErrSiteDown) || !strings.Contains(err.Error(), "enable FlareSolverr") {
 			t.Errorf("%s: got %v, want ErrChallenged and ErrSiteDown", name, err)
 		}
 		if err := c.Close(); err != nil {

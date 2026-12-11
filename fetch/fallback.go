@@ -19,7 +19,7 @@ import (
 // ErrChallenged: Cloudflare challenged the request and no headless browser got past it
 // (FlareSolverr isn't enabled, rod's Chromium failed or was challenged too). It also matches
 // mango.ErrSiteDown, so mirrors move on, and libmangal.ErrChallenged.
-var ErrChallenged = fmt.Errorf("cloudflare %w, enable flaresolverr (providers.headless.use_flaresolverr)", netutil.ErrChallenged)
+var ErrChallenged = fmt.Errorf("cloudflare %w, enable FlareSolverr", netutil.ErrChallenged)
 
 // SolveTimeout: How long FlareSolverr gets for a challenge. Solving takes 10-20s; with
 // mirrors, an unsolvable one shouldn't hold the next for long.
