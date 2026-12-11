@@ -26,7 +26,7 @@ var Info = libmangal.ProviderInfo{
 // Config: A new configuration, built on every load.
 func Config(_ *mango.Logger) *scraper.Configuration {
 	return &scraper.Configuration{
-		Name: Info.ID,
+		ID: Info.ID,
 		// no rateLimit in keiyoushi (src/en/mangapill), the scraper's default ~4/s
 		ReverseChapters: true,
 		BaseURL:         Info.Website,

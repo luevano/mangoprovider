@@ -34,7 +34,7 @@ var Info = libmangal.ProviderInfo{
 // Config: A new configuration, built on every load.
 func Config(log *mango.Logger) *scraper.Configuration {
 	return &scraper.Configuration{
-		Name:            Info.ID,
+		ID:              Info.ID,
 		ReverseChapters: true,
 		// keiyoushi's rateLimit(1, 2.seconds) on the site's host (src/en/weebcentral/.../WeebCentral.kt),
 		// images are on other hosts

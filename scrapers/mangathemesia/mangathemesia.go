@@ -162,7 +162,7 @@ func Config(o Options) *scraper.Configuration {
 	o = o.withDefaults()
 	sel := o.Selectors
 	config := &scraper.Configuration{
-		Name: o.ID,
+		ID: o.ID,
 		// no rateLimit in keiyoushi's lib-multisrc/mangathemesia, the scraper's default ~4/s
 		// unless the site has one (e.g. src/en/mangatx rateLimit(3))
 		RateLimit:        o.RateLimit,

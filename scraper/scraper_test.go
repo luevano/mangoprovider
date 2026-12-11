@@ -38,7 +38,7 @@ func TestChapterPagesCanceled(t *testing.T) {
 	defer server.Close()
 
 	config := &Configuration{
-		Name:          "test",
+		ID:            "test",
 		BaseURL:       server.URL,
 		Parallelism:   1,
 		PageExtractor: &PageExtractor{Selector: "img"},
@@ -71,7 +71,7 @@ func newTestScraper(t *testing.T, status int, html string, extractor *PageExtrac
 	}))
 	t.Cleanup(server.Close)
 
-	config := &Configuration{Name: "test", BaseURL: server.URL, Parallelism: 1, PageExtractor: extractor}
+	config := &Configuration{ID: "test", BaseURL: server.URL, Parallelism: 1, PageExtractor: extractor}
 	s, err := NewScraper(context.Background(), config, testOptions(), nil)
 	if err != nil {
 		t.Fatal(err)
@@ -149,7 +149,7 @@ func TestMangaByID(t *testing.T) {
 	defer server.Close()
 
 	config := &Configuration{
-		Name:        "test",
+		ID:          "test",
 		BaseURL:     server.URL + "/",
 		Parallelism: 1,
 		GenerateSearchByIDURL: func(baseUrl string, id string) (string, error) {
@@ -214,7 +214,7 @@ func TestRequestHost(t *testing.T) {
 			return next.RoundTrip(r)
 		})
 	}
-	config := &Configuration{Name: "test", BaseURL: server.URL, Parallelism: 1, PageExtractor: &PageExtractor{Selector: "img"}, Middlewares: []fetch.Middleware{record}}
+	config := &Configuration{ID: "test", BaseURL: server.URL, Parallelism: 1, PageExtractor: &PageExtractor{Selector: "img"}, Middlewares: []fetch.Middleware{record}}
 	s, err := NewScraper(context.Background(), config, testOptions(), nil)
 	if err != nil {
 		t.Fatal(err)
@@ -278,7 +278,7 @@ func TestParallelism(t *testing.T) {
 	for _, tt := range []struct{ option, want uint8 }{{15, maxParallelism}, {2, 2}} {
 		options := testOptions()
 		options.Parallelism = tt.option
-		config := &Configuration{Name: "test", BaseURL: server.URL}
+		config := &Configuration{ID: "test", BaseURL: server.URL}
 		if _, err := NewScraper(context.Background(), config, options, nil); err != nil {
 			t.Fatal(err)
 		}
@@ -301,7 +301,7 @@ func TestSkipNoID(t *testing.T) {
 		return ""
 	}
 	config := &Configuration{
-		Name:        "test",
+		ID:          "test",
 		BaseURL:     server.URL + "/",
 		Parallelism: 1,
 		GenerateSearchURL: func(baseUrl, query string) (string, error) {
@@ -348,7 +348,7 @@ func TestRequestHeaders(t *testing.T) {
 	defer server.Close()
 
 	config := &Configuration{
-		Name:              "test",
+		ID:                "test",
 		BaseURL:           server.URL + "/",
 		Parallelism:       1,
 		Headers:           map[string]string{"Cookie": "toonily-mature=1"},
@@ -398,7 +398,7 @@ func TestRedirectedPage(t *testing.T) {
 	defer server.Close()
 
 	config := &Configuration{
-		Name:        "test",
+		ID:          "test",
 		BaseURL:     server.URL + "/",
 		Parallelism: 1,
 		ChapterExtractor: &ChapterExtractor{
@@ -467,7 +467,7 @@ func TestCookies(t *testing.T) {
 
 	newConfig := func() *Configuration {
 		return &Configuration{
-			Name:        "test",
+			ID:          "test",
 			BaseURL:     server.URL + "/",
 			Parallelism: 1,
 			ChapterExtractor: &ChapterExtractor{
@@ -528,7 +528,7 @@ func TestFetchHeadlessFallback(t *testing.T) {
 	options := testOptions()
 	options.Headless = mango.HeadlessOptions{UseFlaresolverr: true, FlaresolverrURL: fs.URL}
 	config := &Configuration{
-		Name: "test", BaseURL: server.URL, Fetch: fetch.HeadlessFallback,
+		ID: "test", BaseURL: server.URL, Fetch: fetch.HeadlessFallback,
 		PageExtractor: &PageExtractor{Selector: "img", URL: func(s *goquery.Selection) string { return s.AttrOr("src", "") }},
 	}
 	s, err := NewScraper(context.Background(), config, options, nil)
@@ -562,7 +562,7 @@ func TestFetchHeadless(t *testing.T) {
 	defer server.Close()
 
 	config := &Configuration{
-		Name: "test", BaseURL: server.URL, Fetch: fetch.Headless,
+		ID: "test", BaseURL: server.URL, Fetch: fetch.Headless,
 		PageExtractor: &PageExtractor{Selector: "img", URL: func(s *goquery.Selection) string { return s.AttrOr("src", "") }},
 	}
 	s, err := NewScraper(context.Background(), config, testOptions(), nil)
@@ -631,7 +631,7 @@ func TestSearchPagination(t *testing.T) {
 	} {
 		requested = nil
 		config := &Configuration{
-			Name: "test", BaseURL: server.URL + "/", Parallelism: 1, SearchPagination: tt.pagination,
+			ID: "test", BaseURL: server.URL + "/", Parallelism: 1, SearchPagination: tt.pagination,
 			GenerateSearchURL: func(base, query string) (string, error) { return base + "search?q=" + query, nil },
 			MangaExtractor: &MangaExtractor{
 				Selector: "a.manga",
@@ -708,7 +708,7 @@ func TestRetry(t *testing.T) {
 	}))
 	defer server.Close()
 
-	config := &Configuration{Name: "test", BaseURL: server.URL, Parallelism: 1, PageExtractor: &PageExtractor{
+	config := &Configuration{ID: "test", BaseURL: server.URL, Parallelism: 1, PageExtractor: &PageExtractor{
 		Selector: "img",
 		URL:      func(s *goquery.Selection) string { return s.AttrOr("src", "") },
 	}}
@@ -750,7 +750,7 @@ func TestRequests(t *testing.T) {
 
 	ajax := map[string]string{"X-Requested-With": "XMLHttpRequest"}
 	config := &Configuration{
-		Name: "test", BaseURL: server.URL + "/", Parallelism: 1,
+		ID: "test", BaseURL: server.URL + "/", Parallelism: 1,
 		SearchRequest: func(base, query string, page int) (Request, error) {
 			return Request{URL: base + "search", Form: url.Values{"q": {query}, "page": {strconv.Itoa(page - 1)}}, Headers: ajax}, nil
 		},
@@ -820,7 +820,7 @@ func TestMetadata(t *testing.T) {
 	defer server.Close()
 
 	config := &Configuration{
-		Name: "mango-test", BaseURL: server.URL + "/", Parallelism: 1,
+		ID: "mango-test", BaseURL: server.URL + "/", Parallelism: 1,
 		GenerateSearchURL: func(base, query string) (string, error) { return base + "search", nil },
 		MangaExtractor: &MangaExtractor{
 			Selector: "a.manga",
@@ -857,7 +857,7 @@ func TestMetadata(t *testing.T) {
 	}
 	ctx := context.Background()
 	// through the provider, which fills the shared fields
-	loader := &mango.Loader{ProviderInfo: libmangal.ProviderInfo{ID: config.Name, Name: "Test"}, Options: testOptions(),
+	loader := &mango.Loader{ProviderInfo: libmangal.ProviderInfo{ID: config.ID, Name: "Test"}, Options: testOptions(),
 		F: func(context.Context, *mango.Logger) (mango.Functions, error) {
 			return mango.Functions{SearchMangas: s.SearchMangas, MangaVolumes: s.MangaVolumes, VolumeChapters: s.VolumeChapters}, nil
 		}}
@@ -884,7 +884,7 @@ func TestMetadata(t *testing.T) {
 	}
 	meta := a.Metadata()
 	if err := metadata.Validate(meta); err != nil || meta.Title() != "A" || meta.StartDate().Year != 2001 ||
-		meta.Cover() != server.URL+"/cover.jpg" || meta.URL() != server.URL+"/manga/a" || meta.ID().Raw != "a" || string(meta.ID().Code) != mango.SiteCode(config.Name) {
+		meta.Cover() != server.URL+"/cover.jpg" || meta.URL() != server.URL+"/manga/a" || meta.ID().Raw != "a" || string(meta.ID().Code) != mango.SiteCode(config.ID) {
 		t.Errorf("after volumes: %v, %+v", err, meta)
 	}
 
@@ -939,7 +939,7 @@ func TestNewScraperNoRequest(t *testing.T) {
 	}))
 	defer server.Close()
 
-	config := &Configuration{Name: "test", BaseURL: server.URL + "/", Parallelism: 1}
+	config := &Configuration{ID: "test", BaseURL: server.URL + "/", Parallelism: 1}
 	if _, err := NewScraper(context.Background(), config, testOptions(), nil); err != nil {
 		t.Fatal(err)
 	}
@@ -983,7 +983,7 @@ func TestSingleVolume(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			clear(requests)
 			config := &Configuration{
-				Name: "test", BaseURL: server.URL + "/", Parallelism: 1,
+				ID: "test", BaseURL: server.URL + "/", Parallelism: 1,
 				SingleVolume:    tt.single,
 				ReverseChapters: true,
 				MetadataExtractor: &MetadataExtractor{

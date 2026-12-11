@@ -11,8 +11,8 @@ import (
 
 // Configuration: Defines behavior of the scraper.
 type Configuration struct {
-	// Name: The provider's id, e.g. "mango-mangapill" (its metadata's code is mango.SiteCode of it).
-	Name string
+	// ID: The provider's id, e.g. "mango-mangapill" (its metadata's code is mango.SiteCode of it).
+	ID string
 	// Parallelism: Parallelism of the scraper.
 	Parallelism uint8
 

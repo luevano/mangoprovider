@@ -44,7 +44,7 @@ func (s *Scraper) ownMetadata(manga *mango.Manga) (*mangadata.Metadata, bool) {
 	meta, ok := (*manga.Metadata_).(*mangadata.Metadata)
 	// its own: the provider's id is the manga's, the code (once set) the provider's
 	return meta, ok && meta.Title() != "" && meta.ProviderID == manga.ID &&
-		(meta.ProviderIDCode == "" || meta.ProviderIDCode == mango.SiteCode(s.config.Name))
+		(meta.ProviderIDCode == "" || meta.ProviderIDCode == mango.SiteCode(s.config.ID))
 }
 
 // extractMetadata: The manga's metadata in its page.
