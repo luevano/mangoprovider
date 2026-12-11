@@ -165,6 +165,7 @@ func Config(o Options) *scraper.Configuration {
 		ID: o.ID,
 		// no rateLimit in keiyoushi's lib-multisrc/mangathemesia, the scraper's default ~4/s
 		// unless the site has one (e.g. src/en/mangatx rateLimit(3))
+		Delay:            scraper.DelayWithout(o.RateLimit),
 		RateLimit:        o.RateLimit,
 		RateBurst:        o.RateBurst,
 		Fetch:            o.Fetch,

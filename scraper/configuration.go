@@ -9,10 +9,16 @@ import (
 	"golang.org/x/time/rate"
 )
 
+// NoLimitDelay: The Delay of sites without a documented rate limit.
+const NoLimitDelay = 50 * time.Millisecond
+
 // Configuration: Defines behavior of the scraper.
 type Configuration struct {
 	// ID: The provider's id, e.g. "mango-mangapill" (its metadata's code is mango.SiteCode of it).
 	ID string
+	// Delay: Optional, a random wait up to it before each html request, on top of RateLimit, so
+	// the requests look less automated; for sites without a documented rate limit.
+	Delay time.Duration
 	// Parallelism: Parallelism of the scraper.
 	Parallelism uint8
 
@@ -112,4 +118,12 @@ type ChapterMangaExtractor struct {
 	// ID: The manga's id from where its page ended up (after the redirects), empty if
 	// that isn't a manga's page.
 	ID func(pageURL *url.URL) string
+}
+
+// DelayWithout: NoLimitDelay without a documented rate limit (limit 0), else none.
+func DelayWithout(limit rate.Limit) time.Duration {
+	if limit == 0 {
+		return NoLimitDelay
+	}
+	return 0
 }

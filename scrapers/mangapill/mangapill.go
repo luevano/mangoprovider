@@ -28,6 +28,7 @@ func Config(_ *mango.Logger) *scraper.Configuration {
 	return &scraper.Configuration{
 		ID: Info.ID,
 		// no rateLimit in keiyoushi (src/en/mangapill), the scraper's default ~4/s
+		Delay:           scraper.NoLimitDelay,
 		ReverseChapters: true,
 		BaseURL:         Info.Website,
 		GenerateSearchURL: func(baseUrl string, query string) (string, error) {
