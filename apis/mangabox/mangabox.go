@@ -125,7 +125,7 @@ func imageLimiter(info libmangal.ProviderInfo) *rate.Limiter {
 func (m *mangabox) get(ctx context.Context, store mango.Store, path string) (body []byte, website string, err error) {
 	path = strings.TrimPrefix(path, "/")
 	err = m.mirrors.Do(ctx, store, func(site string) error {
-		body, err = m.getFrom(ctx, site+path)
+		body, err = mango.Get(ctx, m.client.Client, m.userAgent, site+path, down)
 		if err != nil {
 			return fmt.Errorf("GET /%s: %w", path, err)
 		}
@@ -133,17 +133,6 @@ func (m *mangabox) get(ctx context.Context, store mango.Store, path string) (bod
 		return nil
 	})
 	return body, website, err
-}
-
-func (m *mangabox) getFrom(ctx context.Context, url string) ([]byte, error) {
-	body, resp, err := mango.Fetch(ctx, m.client.Client, nil, m.userAgent, url)
-	if err != nil {
-		return nil, down(ctx, err)
-	}
-	if err := mango.StatusError(resp.StatusCode, resp.Header); err != nil {
-		return nil, err
-	}
-	return body, nil
 }
 
 // down marks a request error as the site being down, unless it was cancelled.

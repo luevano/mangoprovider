@@ -86,11 +86,8 @@ func newClient(base *http.Client, limiter *rate.Limiter, log *mango.Logger) *htt
 
 // get decodes the api response at path into v.
 func (a *asura) get(ctx context.Context, path string, v any) error {
-	body, resp, err := mango.Fetch(ctx, a.client, nil, a.userAgent, a.base+path)
+	body, err := mango.Get(ctx, a.client, a.userAgent, a.base+path, nil)
 	if err != nil {
-		return err
-	}
-	if err := mango.StatusError(resp.StatusCode, resp.Header); err != nil {
 		return fmt.Errorf("GET /%s: %w", path, err)
 	}
 	if err := json.Unmarshal(body, v); err != nil {

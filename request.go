@@ -73,3 +73,19 @@ func FetchRequest(client *http.Client, limiter *rate.Limiter, req *http.Request)
 	body, err := ReadBody(resp.Body)
 	return body, resp, err
 }
+
+// Get fetches url like Fetch and returns the body of a 200, StatusError's error for any other
+// status. failed (if any) wraps the error of a request that got no answer.
+func Get(ctx context.Context, client *http.Client, userAgent, url string, failed func(context.Context, error) error) ([]byte, error) {
+	body, resp, err := Fetch(ctx, client, nil, userAgent, url)
+	if err != nil {
+		if failed != nil {
+			return nil, failed(ctx, err)
+		}
+		return nil, err
+	}
+	if err := StatusError(resp.StatusCode, resp.Header); err != nil {
+		return nil, err
+	}
+	return body, nil
+}

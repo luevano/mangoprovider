@@ -86,11 +86,8 @@ func (f *flame) GetPageImage(ctx context.Context, client *http.Client, page mang
 
 // page gets a page of the site and decodes the props it embeds into v.
 func (f *flame) page(ctx context.Context, path string, v any) error {
-	body, resp, err := mango.Fetch(ctx, f.client, nil, f.userAgent, f.base+path)
+	body, err := mango.Get(ctx, f.client, f.userAgent, f.base+path, nil)
 	if err != nil {
-		return err
-	}
-	if err := mango.StatusError(resp.StatusCode, resp.Header); err != nil {
 		return fmt.Errorf("GET /%s: %w", path, err)
 	}
 	m := nextData.FindSubmatch(body)
