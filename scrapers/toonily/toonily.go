@@ -13,7 +13,7 @@ import (
 var Info = libmangal.ProviderInfo{
 	ID:          mango.BundleID + "-toonily",
 	Name:        "Toonily",
-	Version:     "0.1.6",
+	Version:     "0.1.7",
 	Description: "Toonily scraper",
 	Website:     "https://toonily.com/",
 }

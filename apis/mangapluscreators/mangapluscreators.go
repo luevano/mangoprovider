@@ -12,7 +12,7 @@ const website = "https://medibang.com/mpc/"
 var providerInfo = libmangal.ProviderInfo{
 	ID:          mango.BundleID + "-mangapluscreators",
 	Name:        "MangaPlusCreators",
-	Version:     "0.2.5",
+	Version:     "0.2.6",
 	Description: "MangaPlusCreators (MPC) scraper using mangoplus",
 	Website:     website,
 	// not offered anymore, what already uses it still loads (David, 2026-12-10)
