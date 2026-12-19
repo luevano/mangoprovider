@@ -8,10 +8,8 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"runtime"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/go-rod/rod"
@@ -41,123 +39,41 @@ type Options struct {
 	LocalStorage map[string]string
 }
 
-// TransportRod is an http.RoundTripper that loads the pages in a headless browser, launched
-// (and downloaded if needed) on the first request. The response is the page's html once
-// loaded, with the status and headers of its document response.
+// TransportRod is an http.RoundTripper that loads the pages in the process's shared headless
+// browser (launched, and downloaded if needed, on the first request), in an incognito context
+// of its own so cookies and storage aren't shared with other transports. The response is the
+// page's html once loaded, with the status and headers of its document response.
 type TransportRod struct {
 	options Options
 	log     *mango.Logger
-	// newLauncher: launcher.New, replaced in tests
-	newLauncher func() *launcher.Launcher
 
 	// ctx: done once closed, it stops a launch in progress
 	ctx    context.Context
 	cancel context.CancelFunc
 
-	mu       sync.Mutex
-	browser  *rod.Browser
-	launcher *launcher.Launcher
+	// guarded by shared.mu
+	user      bool
+	incognito *rod.Browser
+	gen       int
 }
 
 // NewTransport: The browser isn't launched until the first request.
 func NewTransport(options Options, log *mango.Logger) *TransportRod {
 	ctx, cancel := context.WithCancel(context.Background())
 	return &TransportRod{
-		options:     options,
-		log:         log,
-		newLauncher: launcher.New,
-		ctx:         ctx,
-		cancel:      cancel,
+		options: options,
+		log:     log,
+		ctx:     ctx,
+		cancel:  cancel,
 	}
 }
 
-// Close stops a launch in progress, closes the browser (killed if that fails) and removes its
-// user data dir. Requests after it fail.
+// Close stops a launch in progress and disposes the transport's incognito context; the shared
+// browser is closed (killed if that fails, its user data dir removed) once no transport uses
+// it. Requests after it fail.
 func (t *TransportRod) Close() error {
 	t.cancel()
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	if t.browser == nil {
-		return nil
-	}
-	err := t.browser.Close()
-	if err != nil {
-		t.launcher.Kill()
-	}
-	cleanup(t.launcher)
-	t.browser, t.launcher = nil, nil
-	return err
-}
-
-// launch: The browser, started on the first call. A failed launch is tried again by the next
-// call; ctx (or Close) cancels the launch, not the launched browser; only Close (or
-// downloadTimeout) cancels the download.
-func (t *TransportRod) launch(ctx context.Context) (*rod.Browser, error) {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	if t.ctx.Err() != nil {
-		return nil, errClosed
-	}
-	if t.browser != nil {
-		return t.browser, nil
-	}
-	if err := ctx.Err(); err != nil {
-		return nil, err
-	}
-
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-	stop := context.AfterFunc(t.ctx, cancel)
-	defer stop()
-
-	// the launch and cleanup are duplicated in luaprovider's lib/headless (no shared module
-	// but libmangal, which shouldn't pull rod): keep both in sync.
-	// leakless (kills chromium if mangal dies) only on linux: antiviruses flag its binary on
-	// windows
-	l := t.newLauncher().Leakless(runtime.GOOS == "linux").Context(ctx)
-	if l.Get(flags.Bin) == "" {
-		// rod's own download logs to stdout, which must stay clean (e.g. --json)
-		// the download outlives the request's deadline (the next request uses it), only Close
-		// stops it
-		downloadCtx, cancelDownload := context.WithTimeout(context.WithoutCancel(ctx), downloadTimeout)
-		defer cancelDownload()
-		stopDownload := context.AfterFunc(t.ctx, cancelDownload)
-		defer stopDownload()
-		b := launcher.NewBrowser()
-		b.Context = downloadCtx
-		b.Logger = logger{t.log}
-		if b.Validate() != nil {
-			t.log.Status(ctx, "downloading chromium for the headless browser")
-		}
-		bin, err := b.Get()
-		if err != nil {
-			return nil, t.launchErr(ctx, fmt.Errorf("download browser: %w", err))
-		}
-		l = l.Bin(bin)
-	}
-	t.log.Status(ctx, "starting the headless browser")
-	u, err := l.Launch()
-	if err != nil {
-		// a browser that started but didn't answer is killed by Launch
-		if l.PID() != 0 {
-			cleanup(l)
-		}
-		return nil, t.launchErr(ctx, fmt.Errorf("launch browser: %w", err))
-	}
-	// the browser outlives the request, its connection doesn't take the request's ctx
-	browser := rod.New().ControlURL(u)
-	if err := browser.Connect(); err != nil {
-		l.Kill()
-		cleanup(l)
-		return nil, fmt.Errorf("connect to browser: %w", err)
-	}
-	if ctx.Err() != nil {
-		_ = browser.Close()
-		cleanup(l)
-		return nil, t.launchErr(ctx, ctx.Err())
-	}
-	t.browser, t.launcher = browser, l
-	return browser, nil
+	return shared.leave(t)
 }
 
 // launchErr: err, or errClosed if Close stopped the launch.
@@ -176,10 +92,11 @@ func (t *TransportRod) RoundTrip(r *http.Request) (*http.Response, error) {
 	if r.Method != http.MethodGet {
 		return nil, fmt.Errorf("headless browser: %s not supported, only GET", r.Method)
 	}
-	browser, err := t.launch(r.Context())
+	browser, err := shared.acquire(r.Context(), t)
 	if err != nil {
 		return nil, err
 	}
+	defer shared.release(t.log)
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
 
