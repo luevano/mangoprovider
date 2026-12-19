@@ -46,45 +46,19 @@ type Options struct {
 type TransportRod struct {
 	options Options
 	log     *mango.Logger
-
-	// ctx: done once closed, it stops a launch in progress
-	ctx    context.Context
-	cancel context.CancelFunc
-
-	// guarded by shared.mu
-	user      bool
-	incognito *rod.Browser
-	gen       int
+	browser *Context
 }
 
 // NewTransport: The browser isn't launched until the first request.
 func NewTransport(options Options, log *mango.Logger) *TransportRod {
-	ctx, cancel := context.WithCancel(context.Background())
-	return &TransportRod{
-		options: options,
-		log:     log,
-		ctx:     ctx,
-		cancel:  cancel,
-	}
+	return &TransportRod{options: options, log: log, browser: NewContext(log)}
 }
 
 // Close stops a launch in progress and disposes the transport's incognito context; the shared
 // browser is closed (killed if that fails, its user data dir removed) once no transport uses
 // it. Requests after it fail.
 func (t *TransportRod) Close() error {
-	t.cancel()
-	return shared.leave(t)
-}
-
-// launchErr: err, or errClosed if Close stopped the launch.
-func (t *TransportRod) launchErr(ctx context.Context, err error) error {
-	if t.ctx.Err() != nil {
-		return errClosed
-	}
-	if ctx.Err() != nil {
-		return ctx.Err()
-	}
-	return err
+	return t.browser.Close()
 }
 
 // RoundTrip loads the page in the browser, its html is the body.
@@ -92,11 +66,11 @@ func (t *TransportRod) RoundTrip(r *http.Request) (*http.Response, error) {
 	if r.Method != http.MethodGet {
 		return nil, fmt.Errorf("headless browser: %s not supported, only GET", r.Method)
 	}
-	browser, err := shared.acquire(r.Context(), t)
+	browser, release, err := t.browser.Acquire(r.Context())
 	if err != nil {
 		return nil, err
 	}
-	defer shared.release(t.log)
+	defer release()
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
 

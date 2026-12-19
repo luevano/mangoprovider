@@ -16,12 +16,12 @@ import (
 // idleTimeout: How long the shared browser stays open without requests.
 var idleTimeout = 3 * time.Minute
 
-// shared: The process's one browser, used by every transport, each in its own incognito
-// context.
+// shared: The process's one browser, used by every Context (each transport has one), each
+// in its own incognito context.
 var shared = newSharedBrowser()
 
 // sharedBrowser is launched on the first request and closed once idleTimeout passed without
-// requests or once every transport that used it is closed; its processes exit, their memory
+// requests or once every Context that used it is closed; its processes exit, their memory
 // goes back to the system. The next request launches it again.
 type sharedBrowser struct {
 	// newLauncher: launcher.New, replaced in tests
@@ -30,11 +30,11 @@ type sharedBrowser struct {
 	mu       sync.Mutex
 	browser  *rod.Browser
 	launcher *launcher.Launcher
-	// gen counts the launches, a transport's incognito context is only valid on its gen
+	// gen counts the launches, a Context's incognito context is only valid on its gen
 	gen int
 	// inFlight: requests using the browser, it isn't closed while there are any
 	inFlight int
-	// users: transports that used the browser and aren't closed
+	// users: Contexts that used the browser and aren't closed
 	users   int
 	lastUse time.Time
 	idle    *time.Timer
@@ -45,10 +45,10 @@ func newSharedBrowser() *sharedBrowser {
 }
 
 // acquire: t's incognito context for a request, on the browser launched if needed (the
-// context made again after a relaunch); call release once done with it. A failed launch is tried again by the next call; ctx (or t's Close) cancels
-// the launch, not the launched browser; only t's Close (or downloadTimeout) cancels the
-// download.
-func (s *sharedBrowser) acquire(ctx context.Context, t *TransportRod) (*rod.Browser, error) {
+// context made again after a relaunch); call release once done with it. A failed launch is
+// tried again by the next call; ctx (or t's Close) cancels the launch, not the launched
+// browser; only t's Close (or downloadTimeout) cancels the download.
+func (s *sharedBrowser) acquire(ctx context.Context, t *Context) (*rod.Browser, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if t.ctx.Err() != nil {
@@ -76,7 +76,7 @@ func (s *sharedBrowser) acquire(ctx context.Context, t *TransportRod) (*rod.Brow
 }
 
 // launch starts the browser, with s.mu held.
-func (s *sharedBrowser) launch(ctx context.Context, t *TransportRod) error {
+func (s *sharedBrowser) launch(ctx context.Context, t *Context) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -145,7 +145,7 @@ func (s *sharedBrowser) release(log *mango.Logger) {
 	s.closeUnused(log)
 }
 
-// closeUnused closes the browser if no transport uses it, else sets the idle timer, with
+// closeUnused closes the browser if no Context uses it, else sets the idle timer, with
 // s.mu held and no request in flight.
 func (s *sharedBrowser) closeUnused(log *mango.Logger) {
 	if s.inFlight > 0 {
@@ -173,8 +173,8 @@ func (s *sharedBrowser) closeIdle(log *mango.Logger) {
 }
 
 // leave: t is closed, its incognito context (if on the current browser) is disposed. The
-// browser is closed once no transport uses it.
-func (s *sharedBrowser) leave(t *TransportRod) error {
+// browser is closed once no Context uses it.
+func (s *sharedBrowser) leave(t *Context) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var err error
