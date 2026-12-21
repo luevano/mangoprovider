@@ -37,6 +37,8 @@ type Options struct {
 	LoadWait time.Duration
 	// LocalStorage: Values set in the site's local storage before the request.
 	LocalStorage map[string]string
+	// Guard: Optional, see NewContext.
+	Guard func(context.Context) error
 }
 
 // TransportRod is an http.RoundTripper that loads the pages in the process's shared headless
@@ -51,7 +53,7 @@ type TransportRod struct {
 
 // NewTransport: The browser isn't launched until the first request.
 func NewTransport(options Options, log *mango.Logger) *TransportRod {
-	return &TransportRod{options: options, log: log, browser: NewContext(log)}
+	return &TransportRod{options: options, log: log, browser: NewContext(log, options.Guard)}
 }
 
 // Close stops a launch in progress and disposes the transport's incognito context; the shared

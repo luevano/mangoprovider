@@ -1,6 +1,7 @@
 package mangoprovider
 
 import (
+	"context"
 	"net/http"
 	"strings"
 	"time"
@@ -46,6 +47,10 @@ type HeadlessOptions struct {
 	// guarded, it's on the user's network), a new one by default. No timeout shorter than
 	// the solves, each request has its own.
 	FlaresolverrClient *http.Client
+
+	// Guard: Optional, called with a request's context before the headless browser loads a
+	// page for it; an error refuses the request (e.g. a caller's cache-only reads).
+	Guard func(ctx context.Context) error
 }
 
 func DefaultHeadlessOptions() HeadlessOptions {

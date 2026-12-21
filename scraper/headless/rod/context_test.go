@@ -10,6 +10,20 @@ import (
 	"github.com/go-rod/rod/lib/proto"
 )
 
+// a guard's error refuses Acquire before the browser is launched
+func TestContextGuard(t *testing.T) {
+	errNo := errors.New("no")
+	launches := countLaunches()
+	c := NewContext(nil, func(context.Context) error { return errNo })
+	defer c.Close()
+	if _, _, err := c.Acquire(context.Background()); !errors.Is(err, errNo) {
+		t.Fatalf("err %v, want the guard's", err)
+	}
+	if n := launches.Load(); n != 0 {
+		t.Errorf("%d launches, want 0", n)
+	}
+}
+
 // a Context shares the browser with the transports; held, the browser isn't closed for being
 // idle
 func TestContext(t *testing.T) {
@@ -20,7 +34,7 @@ func TestContext(t *testing.T) {
 	launches := countLaunches()
 	tr := NewTransport(Options{}, nil)
 	defer tr.Close()
-	c := NewContext(nil)
+	c := NewContext(nil, nil)
 
 	browser, release, err := c.Acquire(context.Background())
 	if err != nil {

@@ -97,7 +97,9 @@ func NewClient(base *http.Client, headless mango.HeadlessOptions, log *mango.Log
 
 	newBrowser := config.NewBrowser
 	if newBrowser == nil {
-		newBrowser = func() Browser { return rod.NewTransport(config.Headless, log) }
+		options := config.Headless
+		options.Guard = headless.Guard
+		newBrowser = func() Browser { return rod.NewTransport(options, log) }
 	}
 	if debug := config.Debug; debug != nil {
 		plain := newBrowser
