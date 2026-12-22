@@ -8,6 +8,7 @@ import (
 
 	"github.com/luevano/libmangal/mangadata"
 	"github.com/luevano/libmangal/metadata"
+	"github.com/luevano/mangoplus"
 	mango "github.com/luevano/mangoprovider"
 )
 
@@ -16,6 +17,10 @@ func (p *plus) VolumeChapters(ctx context.Context, store mango.Store, volume man
 
 	mangaID := volume.Manga_.ID
 	cacheID := p.cacheKey(mangaID)
+	if p.freeDevice() {
+		// apart: a subscription added later opens what this list marks
+		cacheID += "-free"
+	}
 	found, err := store.GetChapters(cacheID, volume, &chapters)
 	if err != nil {
 		return nil, err
@@ -71,10 +76,30 @@ func (p *plus) searchChapters(ctx context.Context, chapters *[]mangadata.Chapter
 			ScanlationGroup: "MangaPlus",
 			Volume_:         &volume,
 		}
+		if p.freeDevice() {
+			c.Unavailable = needsPlan(chapter.ChapterType)
+		}
 		*chapters = append(*chapters, &c)
 		lastNumber = c.Number
 	}
 	return nil
+}
+
+// freeDevice: whether the app api is used without a subscription's secret.
+func (p *plus) freeDevice() bool {
+	return p.options.Secret == "" && !p.client.WebAPI()
+}
+
+// needsPlan: Why a free device can't open the chapter, empty if it can. The api refuses only
+// these two (11301, checked 2026-12-21): it opens the first-read-free ones however often.
+func needsPlan(t mangoplus.ChapterType) string {
+	switch t {
+	case mangoplus.ChapterType_STANDARD:
+		return "needs a MangaPlus standard subscription"
+	case mangoplus.ChapterType_DELUXE:
+		return "needs a MangaPlus deluxe subscription"
+	}
+	return ""
 }
 
 // parseChapterNumber: The chapter's number, extras get a free one (added to taken) after lastNumber.

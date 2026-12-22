@@ -1,10 +1,13 @@
 package mangaplus
 
 import (
+	"context"
 	"testing"
 	"time"
 
 	"github.com/luevano/libmangal/metadata"
+	"github.com/luevano/mangoplus"
+	mango "github.com/luevano/mangoprovider"
 )
 
 func TestParseChapterNumber(t *testing.T) {
@@ -35,5 +38,47 @@ func TestParseTSSecsIsUTC(t *testing.T) {
 	}
 	if got := parseTSSecs(0); got != (metadata.Date{}) {
 		t.Errorf("no timestamp: %v", got)
+	}
+}
+
+// a free device's list says which chapters need a subscription, the account's own doesn't,
+// from the same cache; first-read-free ones open however often, so they stay
+func TestChaptersNeedingASubscription(t *testing.T) {
+	store := mango.NewMemoryStore()
+	volume := mango.Volume{Manga_: &mango.Manga{ID: "100310"}}
+	for _, tt := range []struct {
+		secret string
+		marked bool
+	}{{"", true}, {paidSecret, false}} {
+		p, _, _ := loadFakePlus(t, mangoplus.APIApp, tt.secret, freeSecret)
+		detail, err := p.client.Manga.Get("100310")
+		if err != nil {
+			t.Fatal(err)
+		}
+		chapters, err := p.VolumeChapters(context.Background(), store, volume)
+		if err != nil {
+			t.Fatal(err)
+		}
+		marked := 0
+		for i, ch := range chapters {
+			want := ""
+			if tt.marked {
+				want = needsPlan(detail.ChapterListV2[i].ChapterType)
+			}
+			if got := ch.Info().Unavailable; got != want {
+				t.Errorf("secret %q, chapter %v: unavailable %q, want %q", tt.secret, ch.Info().Number, got, want)
+			}
+			if ch.Info().Unavailable != "" {
+				marked++
+			}
+		}
+		if (marked > 0) != tt.marked {
+			t.Errorf("secret %q: %d of %d marked", tt.secret, marked, len(chapters))
+		}
+	}
+	for _, open := range []mangoplus.ChapterType{mangoplus.ChapterType_FREE, mangoplus.ChapterType_FREE_FOR_FIRST_TIME, mangoplus.ChapterType_LOCKED_AFTER_FREE_READ} {
+		if got := needsPlan(open); got != "" {
+			t.Errorf("%v: %q", open, got)
+		}
 	}
 }

@@ -2,6 +2,7 @@ package mangaplus
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/luevano/libmangal/mangadata"
@@ -15,6 +16,9 @@ func (p *plus) ChapterPages(ctx context.Context, store mango.Store, chapter mang
 	// Will default to "super_high"
 	imgQuality := mangoplus.StringToImageQuality(p.options.Quality)
 	chapterPages, err := p.client.Page.GetContext(ctx, chapter.ID, false, imgQuality)
+	if errors.Is(err, mangoplus.ErrSubscriptionRequired) {
+		return nil, fmt.Errorf("your MangaPlus account can't open this chapter: %w", err)
+	}
 	if err != nil {
 		return nil, err
 	}
