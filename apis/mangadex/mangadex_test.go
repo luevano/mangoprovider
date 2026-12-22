@@ -435,3 +435,27 @@ func TestChapterMangaIDs(t *testing.T) {
 		t.Errorf("asked again %v, want f2 and g3", query["ids[]"])
 	}
 }
+
+// an external chapter says where it's read
+func TestExternalChapterURL(t *testing.T) {
+	fake := newFakeDex()
+	fake.chapters = `{"id":"e","type":"chapter","attributes":{"chapter":"2","pages":0,"externalUrl":"https://x.test/2"}},` +
+		`{"id":"a","type":"chapter","attributes":{"chapter":"3","pages":3}}`
+	options := mango.DefaultOptions()
+	options.HTTPClient = &http.Client{Transport: fake}
+	options.Filter.ShowUnavailableChapters = true
+	fns := load(t, Loader(options).(*mango.Loader), nil)
+	manga := mango.Manga{ID: "m"}
+	fns.MangaVolumes(context.Background(), mango.Store{}, manga)
+	chapters, err := fns.VolumeChapters(context.Background(), mango.Store{}, mango.Volume{Number: 1, Manga_: &manga})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, c := range chapters {
+		got = append(got, c.Info().Unavailable+":"+c.Info().ExternalURL)
+	}
+	if want := "external:https://x.test/2,:"; strings.Join(got, ",") != want {
+		t.Errorf("wanted %s, got %v", want, got)
+	}
+}

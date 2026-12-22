@@ -175,6 +175,9 @@ func (d *dex) populateChapters(ctx context.Context, agg *aggregate, params url.V
 			Unavailable:     unavailable,
 			Volume_:         &volume,
 		}
+		if external := chapter.Attributes.ExternalURL; external != nil {
+			c.ExternalURL = *external
+		}
 
 		// chapters without a number (oneshots, extras) aren't duplicates of each other
 		mapKey := mango.FormattedFloat(chapterNumber)

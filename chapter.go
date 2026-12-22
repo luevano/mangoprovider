@@ -20,6 +20,8 @@ type Chapter struct {
 	ScanlationGroup string        `json:"scanlation_group"`
 	// Unavailable is the reason it can't be downloaded, see mangadata.ChapterInfo.
 	Unavailable string `json:"unavailable,omitempty"`
+	// ExternalURL is the other site's page of an external chapter, see mangadata.ChapterInfo.
+	ExternalURL string `json:"external_url,omitempty"`
 
 	// AtHome is only required for mangadex
 	AtHome  *mangodex.AtHomeServer `json:"-"`
@@ -41,6 +43,7 @@ func (c *Chapter) Info() mangadata.ChapterInfo {
 		Date:            c.Date,
 		ScanlationGroup: c.ScanlationGroup,
 		Unavailable:     c.Unavailable,
+		ExternalURL:     c.ExternalURL,
 	}
 }
 
