@@ -8,9 +8,9 @@ require (
 	github.com/go-rod/rod v0.116.2
 	github.com/google/uuid v1.6.0
 	github.com/lithammer/fuzzysearch v1.1.8
-	github.com/luevano/libmangal v0.36.0
-	github.com/luevano/mangodex v0.5.6
-	github.com/luevano/mangoplus v0.7.7
+	github.com/luevano/libmangal v0.36.1
+	github.com/luevano/mangodex v0.5.7
+	github.com/luevano/mangoplus v0.7.8
 	github.com/nlnwa/whatwg-url v0.6.2
 	github.com/philippgille/gokv v0.7.0
 	github.com/philippgille/gokv/encoding v0.7.0
