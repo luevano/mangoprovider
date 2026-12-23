@@ -25,6 +25,7 @@ var (
 	_ libmangal.MangaIDsByTitleProvider       = (*Provider)(nil)
 	_ libmangal.MangaCoversProvider           = (*Provider)(nil)
 	_ libmangal.MangaVolumeListProvider       = (*Provider)(nil)
+	_ libmangal.ChapterLanguagesProvider      = (*Provider)(nil)
 )
 
 type Functions struct {
@@ -53,6 +54,9 @@ type Functions struct {
 	// MangaVolumeList: Optional, which volume each chapter of the manga with the given id is
 	// in (see libmangal.MangaVolumeListProvider).
 	MangaVolumeList func(context.Context, Store, string) ([]libmangal.MangaVolume, error)
+	// ChapterLanguages: Optional, the languages the chapters with the given numbers are in
+	// (see libmangal.ChapterLanguagesProvider).
+	ChapterLanguages func(context.Context, string, []float32) ([]libmangal.ChapterLanguages, error)
 	// Close: Optional, frees what the provider holds (e.g. a headless browser).
 	Close func() error
 	// Account: Optional, the user's account (e.g. a subscription).
@@ -236,6 +240,24 @@ func (p *Provider) MangaVolumeList(ctx context.Context, mangaID string) ([]libma
 		return nil, fmt.Errorf("%s: volume list of manga %q: %w", p.ProviderInfo.ID, mangaID, shared(err))
 	}
 	return volumes, nil
+}
+
+// ChapterLanguages: The languages the chapters with the given numbers are in. The error
+// matches libmangal.ErrChapterLanguagesUnsupported if the provider can't tell.
+func (p *Provider) ChapterLanguages(ctx context.Context, mangaID string, numbers []float32) ([]libmangal.ChapterLanguages, error) {
+	if p.F.ChapterLanguages == nil {
+		return nil, fmt.Errorf("%s: %w", p.ProviderInfo.ID, libmangal.ErrChapterLanguagesUnsupported)
+	}
+	p.log.Log("getting the languages of %d chapters of manga %q", len(numbers), mangaID)
+	var languages []libmangal.ChapterLanguages
+	err := p.retryBadResponse(ctx, func() (err error) {
+		languages, err = p.F.ChapterLanguages(ctx, mangaID, numbers)
+		return err
+	})
+	if err != nil {
+		return nil, fmt.Errorf("%s: chapter languages of manga %q: %w", p.ProviderInfo.ID, mangaID, shared(err))
+	}
+	return languages, nil
 }
 
 // MangaIDsByTitle: The ids of the site's mangas whose title matches, closest first, a few
