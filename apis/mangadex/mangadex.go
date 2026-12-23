@@ -20,7 +20,7 @@ var providerInfo = libmangal.ProviderInfo{
 	Description: "MangaDex scraper using mangodex",
 	Website:     website,
 	Settings:    settings,
-	Traits:      libmangal.ProviderTraits{MetadataLinks: true},
+	Traits:      libmangal.ProviderTraits{MetadataLinks: true, Covers: true},
 }
 
 type dex struct {
@@ -78,6 +78,7 @@ func Loader(options mango.Options) libmangal.ProviderLoader {
 				MangaIDByChapterURL:   d.MangaIDByChapterURL,
 				MangaIDsByChapterURLs: d.MangaIDsByChapterURLs,
 				ChapterURLsByMangaID:  d.ChapterURLsByMangaID,
+				MangaCovers:           d.MangaCovers,
 				MangaVolumes:          d.MangaVolumes,
 				VolumeChapters:        d.VolumeChapters,
 				ChapterPages:          d.ChapterPages,

@@ -23,6 +23,7 @@ var (
 	_ libmangal.MangaIDsByChapterURLsProvider = (*Provider)(nil)
 	_ libmangal.ChapterURLsByMangaIDProvider  = (*Provider)(nil)
 	_ libmangal.MangaIDsByTitleProvider       = (*Provider)(nil)
+	_ libmangal.MangaCoversProvider           = (*Provider)(nil)
 )
 
 type Functions struct {
@@ -45,6 +46,9 @@ type Functions struct {
 	// MangaIDsByTitle: Optional, the ids of the site's mangas whose title matches, closest
 	// first, a few at most (see libmangal.MangaIDsByTitleProvider).
 	MangaIDsByTitle func(context.Context, Store, string) ([]string, error)
+	// MangaCovers: Optional, every cover the site has for the manga with the given id, by
+	// volume (see libmangal.MangaCoversProvider, and set its ProviderTraits.Covers).
+	MangaCovers func(context.Context, Store, string) ([]libmangal.MangaCover, error)
 	// Close: Optional, frees what the provider holds (e.g. a headless browser).
 	Close func() error
 	// Account: Optional, the user's account (e.g. a subscription).
@@ -192,6 +196,24 @@ func (p *Provider) ChapterURLsByMangaID(ctx context.Context, mangaID string) ([]
 		return nil, fmt.Errorf("%s: chapter urls of manga %q: %w", p.ProviderInfo.ID, mangaID, shared(err))
 	}
 	return urls, nil
+}
+
+// MangaCovers: Every cover the site has for the manga with the given id, by volume. The error
+// matches libmangal.ErrMangaCoversUnsupported if the provider can't list them.
+func (p *Provider) MangaCovers(ctx context.Context, mangaID string) ([]libmangal.MangaCover, error) {
+	if p.F.MangaCovers == nil {
+		return nil, fmt.Errorf("%s: %w", p.ProviderInfo.ID, libmangal.ErrMangaCoversUnsupported)
+	}
+	p.log.Log("getting the covers of manga %q", mangaID)
+	var covers []libmangal.MangaCover
+	err := p.retryBadResponse(ctx, func() (err error) {
+		covers, err = p.F.MangaCovers(ctx, p.store.forContext(ctx), mangaID)
+		return err
+	})
+	if err != nil {
+		return nil, fmt.Errorf("%s: covers of manga %q: %w", p.ProviderInfo.ID, mangaID, shared(err))
+	}
+	return covers, nil
 }
 
 // MangaIDsByTitle: The ids of the site's mangas whose title matches, closest first, a few

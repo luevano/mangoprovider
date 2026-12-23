@@ -62,6 +62,17 @@ func (f *fakeDex) RoundTrip(r *http.Request) (*http.Response, error) {
 			mangas[i] = `{"id":"m","type":"manga","attributes":{"title":{"en":"A"}}}`
 		}
 		w.WriteString(`{"result":"ok","data":[` + strings.Join(mangas, ",") + `],"total":` + strconv.Itoa(total) + `}`)
+	case r.URL.Path == "/cover":
+		offset, _ := strconv.Atoi(r.URL.Query().Get("offset"))
+		var covers []string
+		for i := offset; i < min(101, offset+100); i++ {
+			volume := `"` + strconv.Itoa(101-i) + `"`
+			if i == 0 {
+				volume = "null"
+			}
+			covers = append(covers, `{"id":"c","type":"cover_art","attributes":{"volume":`+volume+`,"fileName":"`+strconv.Itoa(i)+`.png","locale":"ja"}}`)
+		}
+		w.WriteString(`{"result":"ok","data":[` + strings.Join(covers, ",") + `],"total":101}`)
 	case r.URL.Path == "/manga/empty":
 		w.WriteString(`{"result":"ok","data":null}`)
 	case r.URL.Path == "/manga/m/feed":
@@ -457,5 +468,21 @@ func TestExternalChapterURL(t *testing.T) {
 	}
 	if want := "external:https://x.test/2,:"; strings.Join(got, ",") != want {
 		t.Errorf("wanted %s, got %v", want, got)
+	}
+}
+
+// TestMangaCovers: every page of them, by volume number, those without one last.
+func TestMangaCovers(t *testing.T) {
+	fake := newFakeDex()
+	covers, err := loadFake(t, fake, nil).MangaCovers(context.Background(), mango.Store{}, "m")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(covers) != 101 || fake.count("/cover") != 2 {
+		t.Fatalf("got %d covers in %d requests, want 101 in 2", len(covers), fake.count("/cover"))
+	}
+	want := libmangal.MangaCover{URL: website + "covers/m/99.png", Thumbnail: website + "covers/m/99.png.512.jpg", Volume: "2", Locale: "ja"}
+	if covers[1] != want || covers[99].Volume != "100" || covers[100].Volume != "" {
+		t.Errorf("got %+v, %+v, %+v", covers[1], covers[99], covers[100])
 	}
 }

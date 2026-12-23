@@ -77,7 +77,7 @@ func (d *dex) toMetadata(manga *mangodex.Manga) *mangadata.Metadata {
 
 	var cover string
 	if len(covers) != 0 {
-		cover = fmt.Sprintf("%scovers/%s/%s", website, manga.ID, covers[0])
+		cover = coverURL(manga.ID, covers[0])
 	}
 
 	var tags []string
