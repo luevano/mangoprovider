@@ -24,6 +24,7 @@ var (
 	_ libmangal.ChapterURLsByMangaIDProvider  = (*Provider)(nil)
 	_ libmangal.MangaIDsByTitleProvider       = (*Provider)(nil)
 	_ libmangal.MangaCoversProvider           = (*Provider)(nil)
+	_ libmangal.MangaVolumeListProvider       = (*Provider)(nil)
 )
 
 type Functions struct {
@@ -49,6 +50,9 @@ type Functions struct {
 	// MangaCovers: Optional, every cover the site has for the manga with the given id, by
 	// volume (see libmangal.MangaCoversProvider, and set its ProviderTraits.Covers).
 	MangaCovers func(context.Context, Store, string) ([]libmangal.MangaCover, error)
+	// MangaVolumeList: Optional, which volume each chapter of the manga with the given id is
+	// in (see libmangal.MangaVolumeListProvider).
+	MangaVolumeList func(context.Context, Store, string) ([]libmangal.MangaVolume, error)
 	// Close: Optional, frees what the provider holds (e.g. a headless browser).
 	Close func() error
 	// Account: Optional, the user's account (e.g. a subscription).
@@ -214,6 +218,24 @@ func (p *Provider) MangaCovers(ctx context.Context, mangaID string) ([]libmangal
 		return nil, fmt.Errorf("%s: covers of manga %q: %w", p.ProviderInfo.ID, mangaID, shared(err))
 	}
 	return covers, nil
+}
+
+// MangaVolumeList: Which volume each chapter of the manga with the given id is in. The error
+// matches libmangal.ErrMangaVolumeListUnsupported if the provider can't tell.
+func (p *Provider) MangaVolumeList(ctx context.Context, mangaID string) ([]libmangal.MangaVolume, error) {
+	if p.F.MangaVolumeList == nil {
+		return nil, fmt.Errorf("%s: %w", p.ProviderInfo.ID, libmangal.ErrMangaVolumeListUnsupported)
+	}
+	p.log.Log("getting the volume list of manga %q", mangaID)
+	var volumes []libmangal.MangaVolume
+	err := p.retryBadResponse(ctx, func() (err error) {
+		volumes, err = p.F.MangaVolumeList(ctx, p.store.forContext(ctx), mangaID)
+		return err
+	})
+	if err != nil {
+		return nil, fmt.Errorf("%s: volume list of manga %q: %w", p.ProviderInfo.ID, mangaID, shared(err))
+	}
+	return volumes, nil
 }
 
 // MangaIDsByTitle: The ids of the site's mangas whose title matches, closest first, a few
